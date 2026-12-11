@@ -12,7 +12,7 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
-      - key: SKEPTICAL_TRUST_PROXY
-        value: "1"
+      - key: SKEPTICAL_PROXY_IP_HEADER
+        value: true-client-ip
       - key: RUST_LOG
         value: info

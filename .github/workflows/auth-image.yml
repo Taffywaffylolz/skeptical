@@ -35,4 +35,6 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ghcr.io/taffywaffylolz/skeptical-auth:latest
+          tags: |
+            ghcr.io/taffywaffylolz/skeptical-auth:latest
+            ghcr.io/taffywaffylolz/skeptical-auth:${{ github.sha }}

@@ -101,7 +101,7 @@ pub async fn register(
 ) -> ApiResult<(StatusCode, Json<AuthResponse>)> {
     if !allow(
         &state,
-        client_ip(&headers, addr, state.config.trust_proxy),
+        client_ip(&headers, addr, state.config.proxy_ip_header.as_deref()),
         "register",
         5,
         Duration::from_secs(3600),
@@ -160,7 +160,7 @@ pub async fn login(
 ) -> ApiResult<Json<AuthResponse>> {
     if !allow(
         &state,
-        client_ip(&headers, addr, state.config.trust_proxy),
+        client_ip(&headers, addr, state.config.proxy_ip_header.as_deref()),
         "login",
         12,
         Duration::from_secs(60),
@@ -310,7 +310,7 @@ pub async fn forgot_password(
 ) -> ApiResult<Json<SimpleResponse>> {
     if !allow(
         &state,
-        client_ip(&headers, addr, state.config.trust_proxy),
+        client_ip(&headers, addr, state.config.proxy_ip_header.as_deref()),
         "forgot",
         3,
         Duration::from_secs(3600),
@@ -377,7 +377,7 @@ pub async fn reset_password(
 ) -> ApiResult<Json<SimpleResponse>> {
     if !allow(
         &state,
-        client_ip(&headers, addr, state.config.trust_proxy),
+        client_ip(&headers, addr, state.config.proxy_ip_header.as_deref()),
         "reset",
         5,
         Duration::from_secs(3600),
@@ -520,39 +520,15 @@ fn user_agent(headers: &HeaderMap) -> Option<String> {
         .map(|value| value.chars().take(200).collect())
 }
 
-/// Render and Fly put the real client address in a proxy header. Without it,
-/// every request would share the proxy address and one user could rate limit
-/// the whole service. Only trust these headers when the service is not directly
-/// reachable, because a direct client can spoof them.
-fn client_ip(headers: &HeaderMap, addr: SocketAddr, trust_proxy: bool) -> IpAddr {
-    if trust_proxy {
-        // Render puts Cloudflare in front, and Cloudflare overwrites
-        // True-Client-IP. Prefer the headers set by the proxy over the
-        // appendable X-Forwarded-For list.
-        for name in [
-            "fly-client-ip",
-            "true-client-ip",
-            "cf-connecting-ip",
-            "x-real-ip",
-        ] {
-            if let Some(ip) = headers
-                .get(name)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.trim().parse().ok())
-            {
-                return ip;
-            }
-        }
-        if let Some(ip) = headers
-            .get("x-forwarded-for")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.split(',').next())
-            .and_then(|value| value.trim().parse().ok())
-        {
-            return ip;
-        }
-    }
-    addr.ip()
+/// Read only the header configured for the trusted reverse proxy. Do not fall
+/// back to other forwarded headers: a direct client can spoof them and choose
+/// its own rate-limit key.
+fn client_ip(headers: &HeaderMap, addr: SocketAddr, proxy_ip_header: Option<&str>) -> IpAddr {
+    proxy_ip_header
+        .and_then(|name| headers.get(name))
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or_else(|| addr.ip())
 }
 
 fn allow(state: &AppState, ip: IpAddr, route: &str, limit: usize, window: Duration) -> bool {
@@ -585,30 +561,37 @@ mod tests {
     #[test]
     fn direct_connection_uses_socket_address() {
         let headers = HeaderMap::new();
-        assert_eq!(client_ip(&headers, socket(), false), ip("203.0.113.9"));
+        assert_eq!(client_ip(&headers, socket(), None), ip("203.0.113.9"));
     }
 
     #[test]
-    fn trusted_proxy_header_wins() {
+    fn configured_proxy_header_wins() {
         let mut headers = HeaderMap::new();
         headers.insert("true-client-ip", HeaderValue::from_static("198.51.100.7"));
-        assert_eq!(client_ip(&headers, socket(), true), ip("198.51.100.7"));
-    }
-
-    #[test]
-    fn forwarded_for_uses_client_address() {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            "x-forwarded-for",
-            HeaderValue::from_static("198.51.100.7, 10.0.0.2"),
+        assert_eq!(
+            client_ip(&headers, socket(), Some("true-client-ip")),
+            ip("198.51.100.7")
         );
-        assert_eq!(client_ip(&headers, socket(), true), ip("198.51.100.7"));
     }
 
     #[test]
-    fn untrusted_proxy_headers_are_ignored() {
+    fn unconfigured_headers_are_ignored() {
         let mut headers = HeaderMap::new();
-        headers.insert("true-client-ip", HeaderValue::from_static("198.51.100.7"));
-        assert_eq!(client_ip(&headers, socket(), false), ip("203.0.113.9"));
+        headers.insert("fly-client-ip", HeaderValue::from_static("198.51.100.7"));
+        assert_eq!(
+            client_ip(&headers, socket(), Some("true-client-ip")),
+            ip("203.0.113.9")
+        );
+    }
+
+    #[test]
+    fn configured_header_beats_other_headers() {
+        let mut headers = HeaderMap::new();
+        headers.insert("fly-client-ip", HeaderValue::from_static("203.0.113.77"));
+        headers.insert("cf-connecting-ip", HeaderValue::from_static("198.51.100.7"));
+        assert_eq!(
+            client_ip(&headers, socket(), Some("cf-connecting-ip")),
+            ip("198.51.100.7")
+        );
     }
 }

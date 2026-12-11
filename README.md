@@ -58,8 +58,8 @@ Neon's free plan includes 0.5 GB storage and 100 compute hours per month.
 
 Do not use Render's free PostgreSQL database: it expires 30 days after
 creation. Neon's free database does not expire. Render and Neon do not require
-a card. The service sets `SKEPTICAL_TRUST_PROXY=1`, so rate limits use the real
-client address from Render's proxy headers.
+a card. The service sets `SKEPTICAL_PROXY_IP_HEADER=true-client-ip`, so rate
+limits use the real client address from Render's proxy headers.
 
 Render free web services sleep after 15 idle minutes. The first request can take
 about a minute while the service wakes. The desktop client waits up to 90

@@ -10,6 +10,7 @@ COPY core core
 COPY app app
 COPY auth-server auth-server
 
+RUN cargo test --release --locked -p skeptical-auth
 RUN cargo build --release --locked -p skeptical-auth
 
 FROM debian:bookworm-slim

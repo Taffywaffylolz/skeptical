@@ -24,9 +24,9 @@ pub struct Config {
     pub public_url: String,
     pub mail: Option<MailConfig>,
     pub session_days: i64,
-    /// Trust the client address supplied by a reverse proxy. Enable this only
-    /// when the service is not directly reachable from the internet.
-    pub trust_proxy: bool,
+    /// Header set by the trusted reverse proxy with the real client address.
+    /// Leave unset when the service is directly reachable.
+    pub proxy_ip_header: Option<String>,
 }
 
 impl Config {
@@ -67,9 +67,24 @@ impl Config {
             .and_then(|v| v.parse().ok())
             .filter(|d| (1..=90).contains(d))
             .unwrap_or(30);
-        let trust_proxy = std::env::var("SKEPTICAL_TRUST_PROXY")
-            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-            .unwrap_or(false);
+        let proxy_ip_header = std::env::var("SKEPTICAL_PROXY_IP_HEADER")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .filter(|v| !v.is_empty());
+        if let Some(header) = &proxy_ip_header {
+            if ![
+                "true-client-ip",
+                "cf-connecting-ip",
+                "fly-client-ip",
+                "x-real-ip",
+            ]
+            .contains(&header.as_str())
+            {
+                anyhow::bail!(
+                    "SKEPTICAL_PROXY_IP_HEADER must be one of: true-client-ip, cf-connecting-ip, fly-client-ip, x-real-ip"
+                );
+            }
+        }
         let mail = match std::env::var("SMTP_HOST") {
             Ok(host) if !host.trim().is_empty() => Some(MailConfig {
                 host,
@@ -99,7 +114,7 @@ impl Config {
             public_url,
             mail,
             session_days,
-            trust_proxy,
+            proxy_ip_header,
         })
     }
 }
