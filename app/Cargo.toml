@@ -1,0 +1,47 @@
+[package]
+name = "skeptical"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+skeptical-core = { path = "../core" }
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender = "0.2"
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+slint = { version = "1.19", default-features = false, features = [
+  "std",
+  "compat-1-2",
+  "backend-winit",
+  "renderer-femtovg",
+  "renderer-software",
+] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "charset", "http2", "rustls"] }
+url = "2"
+sysinfo = "0.40"
+winreg = "0.55"
+rfd = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Threading",
+  "Win32_System_LibraryLoader",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"

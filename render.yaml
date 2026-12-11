@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: skeptical-auth
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: SKEPTICAL_PUBLIC_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SKEPTICAL_TRUST_PROXY
+        value: "1"
+      - key: RUST_LOG
+        value: info

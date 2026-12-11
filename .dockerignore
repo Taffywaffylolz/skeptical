@@ -1,0 +1,10 @@
+target
+.git
+.freebuff
+.cloud-attachments
+.env
+.env.*
+auth-server/.env
+*.log
+render.yaml
+.gitignore

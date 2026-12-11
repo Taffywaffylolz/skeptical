@@ -1,0 +1,184 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { ToolButton, KeyValue, MiniStat } from "../widgets.slint";
+
+export component ToolsPage inherits Rectangle {
+    background: transparent;
+
+    ScrollView {
+        content-width: self.width;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 20px;
+            spacing: 14px;
+            width: parent.width;
+
+            HorizontalLayout {
+                spacing: 12px;
+                PageHeader {
+                    horizontal-stretch: 1;
+                    title: "System Tools";
+                    subtitle: "Native Windows maintenance with streamed output. Long operations keep the interface responsive.";
+                    icon: 15;
+                }
+                SkButton { text: "Restore point"; kind: 1; icon: 10; clicked => { Bridge.save-restore-point(); } }
+                SkButton { text: "Refresh state"; kind: 2; icon: 34; clicked => { Bridge.refresh-events(); } }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "System File Checker";
+                    body: "sfc /scannow";
+                    icon: 10;
+                    clicked => { Bridge.run-tool(0); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Component store";
+                    body: "DISM /CheckHealth";
+                    icon: 7;
+                    clicked => { Bridge.run-tool(1); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Store deep scan";
+                    body: "DISM /ScanHealth";
+                    icon: 21;
+                    clicked => { Bridge.run-tool(2); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Store repair";
+                    body: "DISM /RestoreHealth";
+                    icon: 32;
+                    clicked => { Bridge.run-tool(3); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Check system disk";
+                    body: "chkdsk C: read-only";
+                    icon: 7;
+                    clicked => { Bridge.run-tool(4); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Restart state";
+                    body: "Pending reboot check";
+                    icon: 34;
+                    clicked => { Bridge.run-tool(5); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Windows Update";
+                    body: "Applicable update count";
+                    icon: 2;
+                    clicked => { Bridge.run-tool(6); }
+                }
+                ToolButton {
+                    horizontal-stretch: 1;
+                    title: "Flush DNS";
+                    body: "ipconfig /flushdns";
+                    icon: 8;
+                    clicked => { Bridge.run-tool(8); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 14px;
+
+                SkCard {
+                    horizontal-stretch: 1.6;
+                    height: 286px;
+                    VerticalLayout {
+                        padding: 15px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: "Operation output"; color: Theme.text; font-size: 13px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                            SkPill { text: Bridge.tool-status == "" ? "IDLE" : Bridge.tool-status; tint: Theme.text-muted; }
+                        }
+                        Rectangle {
+                            vertical-stretch: 1;
+                            border-radius: 9px;
+                            background: #08070C;
+                            border-width: 1px;
+                            border-color: #FFFFFF0A;
+                            ScrollView {
+                                content-width: self.width;
+                                Text {
+                                    x: 12px;
+                                    y: 10px;
+                                    width: parent.width - 24px;
+                                    text: Bridge.tool-output == "" ? "Run a tool above. Output is streamed here without freezing the interface." : Bridge.tool-output;
+                                    color: #B9C0C9;
+                                    font-family: "Cascadia Mono";
+                                    font-size: 10px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        Text {
+                            text: "SFC and DISM need administrator rights. They can take several minutes; closing Skeptical stops the console window, not the Windows operation.";
+                            color: Theme.text-muted;
+                            font-size: 9px;
+                        }
+                    }
+                }
+
+                SkCard {
+                    width: 300px;
+                    height: 286px;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 3px;
+                        Text { text: "System state"; color: Theme.text; font-size: 13px; font-weight: 650; }
+                        KeyValue { label: "Windows"; value: Bridge.windows-name; }
+                        KeyValue { label: "Build"; value: Bridge.windows-build; }
+                        KeyValue { label: "Pending restart"; value: Bridge.reboot-state; }
+                        KeyValue { label: "Windows updates"; value: Bridge.update-count; }
+                        KeyValue { label: "Secure Boot"; value: Bridge.secure-boot; }
+                        KeyValue { label: "Virtualisation"; value: Bridge.virtualization; }
+                        KeyValue { label: "Page file"; value: Bridge.pagefile-text; }
+                        KeyValue { label: "GPU scheduling"; value: Bridge.hw-scheduling; }
+                    }
+                }
+            }
+
+            SkCard {
+                height: 270px;
+                VerticalLayout {
+                    padding: 15px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: "Recent system errors"; color: Theme.text; font-size: 13px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: Bridge.events.length + " EVENTS"; tint: Theme.text-muted; }
+                        SkButton { text: "Refresh"; kind: 2; height: 28px; icon: 34; clicked => { Bridge.refresh-events(); } }
+                    }
+                    ListView {
+                        for event in Bridge.events : Rectangle {
+                            height: 42px;
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 10px;
+                                Text { text: event.time; color: Theme.text-muted; font-size: 8.5px; width: 120px; vertical-alignment: center; }
+                                Text { text: event.level; color: Theme.danger; font-size: 8px; width: 70px; font-weight: 700; vertical-alignment: center; }
+                                Text { text: event.source; color: Theme.text-secondary; font-size: 9px; width: 190px; overflow: elide; vertical-alignment: center; }
+                                Text { text: event.message; color: Theme.text-muted; font-size: 9px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                            }
+                            Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #FFFFFF07; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

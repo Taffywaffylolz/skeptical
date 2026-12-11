@@ -1,0 +1,96 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+
+component DriverLine inherits Rectangle {
+    in property <string> device: "";
+    in property <string> class: "";
+    in property <string> manufacturer: "";
+    in property <string> version: "";
+    in property <string> date: "";
+    height: 50px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Rectangle {
+            width: 24px; height: 24px; border-radius: 7px;
+            y: (parent.height - self.height) / 2;
+            background: #FFFFFF08;
+            Icon { x: 5px; y: 5px; kind: 17; size: 14px; tint: Theme.text-secondary; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1.4;
+            Text { text: root.device; color: Theme.text; font-size: 10.5px; font-weight: 600; overflow: elide; }
+            Text { text: root.manufacturer; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        Text { text: root.class; color: Theme.text-secondary; font-size: 9px; width: 120px; overflow: elide; vertical-alignment: center; }
+        Text { text: root.version; color: Theme.text-muted; font-size: 8.5px; width: 150px; overflow: elide; vertical-alignment: center; }
+        Text { text: root.date; color: Theme.text-muted; font-size: 8.5px; width: 90px; vertical-alignment: center; }
+        SkPill { text: "SIGNED"; tint: Theme.success; }
+    }
+    hover := TouchArea { }
+}
+
+export component DriversPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Drivers & Devices";
+                subtitle: "Signed driver inventory reported by Windows. Skeptical inspects, it does not install vendor drivers.";
+                icon: 17;
+            }
+            SkPill { text: Bridge.drivers.length + " DEVICES"; tint: Theme.text-muted; }
+            SkButton { text: "Refresh"; kind: 1; icon: 34; clicked => { Bridge.refresh-drivers(); } }
+        }
+
+        SkCard {
+            height: 56px;
+            HorizontalLayout {
+                padding-left: 15px;
+                padding-right: 15px;
+                spacing: 10px;
+                alignment: center;
+                Icon { kind: 10; size: 15px; tint: Theme.purple-accent; }
+                Text {
+                    text: "Driver versions, dates and device classes come from Win32_PnPSignedDriver. Use Windows Update or the device vendor for driver installation. All installed driver packages remain available to Windows rollback.";
+                    color: Theme.text-secondary;
+                    font-size: 9.5px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Rectangle { width: 210px; height: 22px; border-radius: 11px; background: #FFFFFF08; Text { text: Bridge.gpu-driver == "" ? "GPU driver not reported" : "GPU driver " + Bridge.gpu-driver; color: Theme.text-muted; font-size: 8.5px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; } }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            ListView {
+                for driver in Bridge.drivers : DriverLine {
+                    device: driver.device;
+                    class: driver.class;
+                    manufacturer: driver.manufacturer;
+                    version: driver.version;
+                    date: driver.date;
+                }
+            }
+        }
+    }
+}

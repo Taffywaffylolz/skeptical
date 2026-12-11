@@ -1,0 +1,328 @@
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { Icon, SkButton, SkInput, Spinner, FeatureBullet, SkPill } from "../components.slint";
+import { TitleBar } from "../titlebar.slint";
+
+export component AuthScreen inherits Rectangle {
+    background: #08080C;
+    clip: true;
+
+    // Ambient background
+    Rectangle {
+        background: @linear-gradient(135deg, #08080C 0%, #0C0912 48%, #140C1F 100%);
+    }
+    Rectangle {
+        x: -160px;
+        y: -220px;
+        width: 720px;
+        height: 720px;
+        border-radius: 360px;
+        background: @linear-gradient(140deg, #9333EA22 0%, #9333EA00 70%);
+    }
+    Rectangle {
+        x: parent.width - 420px;
+        y: parent.height - 380px;
+        width: 640px;
+        height: 640px;
+        border-radius: 320px;
+        background: @linear-gradient(320deg, #A855F71C 0%, #A855F700 70%);
+    }
+    // Fine grid
+    for i in 24 : Rectangle {
+        x: parent.width * 0.52 + i * 36px;
+        y: 0;
+        width: 1px;
+        height: parent.height;
+        background: #FFFFFF03;
+    }
+
+    VerticalLayout {
+        TitleBar { compact: true; }
+
+        HorizontalLayout {
+            padding: 0;
+
+        // ------------------------------------------------- brand side
+        VerticalLayout {
+            width: parent.width * 0.53;
+            padding-left: 64px;
+            padding-right: 44px;
+            padding-top: 48px;
+            padding-bottom: 48px;
+            spacing: 0;
+            alignment: space-between;
+
+            Image {
+                source: @image-url("../assets/logo.png");
+                width: 196px;
+                height: 134px;
+                image-fit: contain;
+            }
+
+            VerticalLayout {
+                spacing: 18px;
+                Text {
+                    text: "Make Windows\nyours.";
+                    color: Theme.text;
+                    font-size: 52px;
+                    font-weight: 700;
+                    letter-spacing: -1.6px;
+                    line-height-factor: 1.1;
+                }
+                Text {
+                    text: "The Skeptical Optimisation Tool - a powerful Windows optimisation suite designed to maximise performance, fine-tune system settings and keep every change controlled, backed up and fully reversible.";
+                    color: Theme.text-secondary;
+                    font-size: 14px;
+                    width: 92%;
+                    wrap: word-wrap;
+                    line-height-factor: 1.5;
+                }
+                VerticalLayout {
+                    spacing: 10px;
+                    padding-top: 10px;
+                    FeatureBullet { text: "Take control with real Windows APIs - no scripts, no guesswork."; done: true; }
+                    FeatureBullet { text: "Apply with confidence. Every change is backed up and reversible."; done: true; }
+                    FeatureBullet { text: "Unlock more speed with live monitoring, cleanup and system tools."; done: true; }
+                    FeatureBullet { text: "Stay protected. Defender, Firewall and UAC stay on."; done: true; }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                SkPill { text: "WINDOWS 10 / 11"; tint: Theme.purple-accent; fill: #A855F710; }
+                SkPill { text: "X64"; tint: Theme.text-muted; fill: #FFFFFF06; }
+                SkPill { text: "RUST + SLINT"; tint: Theme.text-muted; fill: #FFFFFF06; }
+            }
+        }
+
+        // ------------------------------------------------- form side
+        Rectangle {
+            width: parent.width * 0.47;
+            background: transparent;
+            VerticalLayout {
+                alignment: center;
+                padding-left: 44px;
+                padding-right: 44px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                    width: min(430px, parent.width);
+                    height: root.auth-height;
+                    border-radius: 22px;
+                    background: @linear-gradient(160deg, #171120 0%, #0F0B14 62%, #0E0A13 100%);
+                    border-width: 1px;
+                    border-color: #C084FC26;
+                    drop-shadow-color: #000000C0;
+                    drop-shadow-blur: 50px;
+                    drop-shadow-offset-y: 24px;
+                    animate height { duration: 260ms; easing: ease-out; }
+
+                    VerticalLayout {
+                        padding: 34px;
+                        spacing: 0;
+
+                        if Bridge.auth-mode == 0 || Bridge.auth-mode == 1 : VerticalLayout {
+                            spacing: 6px;
+                            Text {
+                                text: Bridge.auth-mode == 1 ? "Create your account" : "Welcome back";
+                                color: Theme.text;
+                                font-size: 24px;
+                                font-weight: 700;
+                                letter-spacing: -0.3px;
+                            }
+                            Text {
+                                text: Bridge.auth-mode == 1 ? "One account for every installation of Skeptical." : "Sign in to continue to your optimisation workspace.";
+                                color: Theme.text-muted;
+                                font-size: 12px;
+                            }
+                        }
+                        if Bridge.auth-mode == 2 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: "Reset your password"; color: Theme.text; font-size: 24px; font-weight: 700; }
+                            Text { text: "Enter your account email. A reset token will be sent to it."; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                        }
+                        if Bridge.auth-mode == 3 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: "Choose a new password"; color: Theme.text; font-size: 24px; font-weight: 700; }
+                            Text { text: "Paste the reset token from your email, then choose a new password."; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                        }
+
+                        VerticalLayout {
+                            padding-top: 22px;
+                            spacing: 6px;
+
+                            SkInput {
+                                label: "EMAIL ADDRESS";
+                                icon: 23;
+                                placeholder: "you@example.com";
+                                text <=> Bridge.email;
+                                invalid: Bridge.auth-error != "";
+                                submitted => { Bridge.login(); }
+                            }
+                            if Bridge.auth-mode == 3 : SkInput {
+                                label: "RESET TOKEN";
+                                icon: 24;
+                                placeholder: "Paste the token from your email";
+                                text <=> Bridge.reset-token;
+                            }
+                            SkInput {
+                                label: "PASSWORD";
+                                icon: 24;
+                                placeholder: Bridge.auth-mode == 0 ? "Your password" : "At least 10 characters";
+                                is-password: true;
+                                text <=> Bridge.password;
+                                submitted => {
+                                    if Bridge.auth-mode == 1 { Bridge.register(); }
+                                    else if Bridge.auth-mode == 3 { Bridge.reset-password(); }
+                                    else { Bridge.login(); }
+                                }
+                            }
+                            if Bridge.auth-mode == 1 || Bridge.auth-mode == 3 : SkInput {
+                                label: "CONFIRM PASSWORD";
+                                icon: 24;
+                                placeholder: "Type it again";
+                                is-password: true;
+                                text <=> Bridge.confirm-password;
+                                submitted => {
+                                    if Bridge.auth-mode == 1 { Bridge.register(); } else { Bridge.reset-password(); }
+                                }
+                            }
+                        }
+
+                        if Bridge.auth-mode == 1 : VerticalLayout {
+                            padding-top: 8px;
+                            spacing: 4px;
+                            Text { text: "•  At least 10 characters, with one letter and one number."; color: Theme.text-muted; font-size: 10.5px; }
+                            Text { text: "•  Both password fields must match."; color: Theme.text-muted; font-size: 10.5px; }
+                        }
+
+                        // messages
+                        if Bridge.auth-error != "" : Rectangle {
+                            height: 38px;
+                            border-radius: 8px;
+                            background: #F16B7B12;
+                            border-width: 1px;
+                            border-color: #F16B7B33;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 8px;
+                                alignment: center;
+                                Icon { kind: 30; size: 14px; tint: Theme.danger; }
+                                Text {
+                                    text: Bridge.auth-error;
+                                    color: Theme.danger;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                        if Bridge.auth-info != "" : Rectangle {
+                            height: 38px;
+                            border-radius: 8px;
+                            background: #45D69A10;
+                            border-width: 1px;
+                            border-color: #45D69A2E;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 8px;
+                                alignment: center;
+                                Icon { kind: 27; size: 14px; tint: Theme.success; }
+                                Text { text: Bridge.auth-info; color: Theme.success; font-size: 11px; vertical-alignment: center; wrap: word-wrap; overflow: elide; }
+                            }
+                        }
+
+                        VerticalLayout {
+                            padding-top: 16px;
+                            spacing: 10px;
+
+                            SkButton {
+                                text: Bridge.auth-mode == 1 ? "Create account" : Bridge.auth-mode == 2 ? "Send reset token" : Bridge.auth-mode == 3 ? "Update password" : "Sign in";
+                                loading: Bridge.auth-busy;
+                                width: parent.width;
+                                height: 44px;
+                                clicked => {
+                                    if Bridge.auth-mode == 1 { Bridge.register(); }
+                                    else if Bridge.auth-mode == 2 { Bridge.forgot-request(); }
+                                    else if Bridge.auth-mode == 3 { Bridge.reset-password(); }
+                                    else { Bridge.login(); }
+                                }
+                            }
+
+                            if Bridge.auth-mode == 0 : HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                Text { text: "New to Skeptical?"; color: Theme.text-muted; font-size: 11px; }
+                                Rectangle {
+                                    width: switchLabel.width;
+                                    height: 20px;
+                                    background: transparent;
+                                    switchLabel := Text { text: "Create an account"; color: Theme.purple-accent; font-size: 11px; font-weight: 600; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(1); } }
+                                }
+                            }
+                            if Bridge.auth-mode == 1 : HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                Text { text: "Already have an account?"; color: Theme.text-muted; font-size: 11px; }
+                                Rectangle {
+                                    width: switchLabel2.width;
+                                    height: 20px;
+                                    background: transparent;
+                                    switchLabel2 := Text { text: "Sign in"; color: Theme.purple-accent; font-size: 11px; font-weight: 600; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(0); } }
+                                }
+                            }
+                            if Bridge.auth-mode == 0 : HorizontalLayout {
+                                alignment: space-between;
+                                Rectangle {
+                                    height: 20px;
+                                    width: forgotText.width;
+                                    background: transparent;
+                                    forgotText := Text { text: "Forgot password?"; color: Theme.text-muted; font-size: 11px; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(2); } }
+                                }
+                                Text { text: Bridge.auth-tls ? "TLS configured" : "Unverified local connection"; color: Bridge.auth-tls ? Theme.text-muted : Theme.warning; font-size: 10px; }
+                            }
+                            if Bridge.auth-mode == 2 : HorizontalLayout {
+                                alignment: space-between;
+                                Rectangle {
+                                    height: 20px;
+                                    width: backText.width;
+                                    background: transparent;
+                                    backText := Text { text: "Back to sign in"; color: Theme.purple-accent; font-size: 11px; font-weight: 600; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(0); } }
+                                }
+                                Rectangle {
+                                    height: 20px;
+                                    width: haveToken.width;
+                                    background: transparent;
+                                    haveToken := Text { text: "I have a token"; color: Theme.text-muted; font-size: 11px; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(3); } }
+                                }
+                            }
+                            if Bridge.auth-mode == 3 : Rectangle {
+                                height: 20px;
+                                width: backText2.width;
+                                background: transparent;
+                                backText2 := Text { text: "Back to sign in"; color: Theme.purple-accent; font-size: 11px; font-weight: 600; }
+                                TouchArea { mouse-cursor: pointer; clicked => { Bridge.switch-auth(0); } }
+                            }
+                        }
+                    }
+                    }
+                }
+                Text {
+                    text: "Skeptical 1.0  ·  Premium Windows optimisation";
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        }
+    }
+
+    property <length> auth-height: Bridge.auth-mode == 1 ? 520px : Bridge.auth-mode == 2 ? 360px : Bridge.auth-mode == 3 ? 470px : 430px;
+}

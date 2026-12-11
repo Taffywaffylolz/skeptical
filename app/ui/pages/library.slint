@@ -1,0 +1,163 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkInput, Icon, SkPill } from "../components.slint";
+import { TweakList, FilterChip } from "../widgets.slint";
+
+component SearchBox inherits Rectangle {
+    height: 38px;
+    border-radius: 10px;
+    background: #121019;
+    border-width: 1px;
+    border-color: search.has-focus ? #A855F777 : #FFFFFF10;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Icon { kind: 21; size: 15px; tint: Theme.text-muted; }
+        search := TextInput {
+            text <=> Bridge.search;
+            color: Theme.text;
+            font-size: 11.5px;
+            vertical-alignment: center;
+            single-line: true;
+            accepted => { Bridge.set-search(self.text); }
+            edited => { Bridge.set-search(self.text); }
+        }
+        if Bridge.search != "" : Rectangle {
+            width: 20px; height: 20px; border-radius: 6px;
+            background: hover.has-hover ? #FFFFFF10 : transparent;
+            Icon { x: 4px; y: 4px; kind: 28; size: 12px; tint: Theme.text-muted; }
+            hover := TouchArea { mouse-cursor: pointer; clicked => { Bridge.set-search(""); } }
+        }
+    }
+}
+
+export component LibraryPage inherits Rectangle {
+    background: transparent;
+
+    property <[string]> categories: ["All", "Windows", "Gaming", "CPU", "GPU", "RAM", "Storage", "Network", "Privacy", "Services", "Startup", "Power", "Cleanup", "System Tools"];
+    property <[string]> risks: ["All risks", "Low", "Medium", "High"];
+    property <[string]> states: ["Any state", "Applied", "Not applied"];
+    property <[int]> sorts: [0, 1, 2, 3];
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Tweaks Library";
+                subtitle: Bridge.total-tweaks + " verified operations · " + Bridge.registry-tweaks + " registry · " + (Bridge.total-tweaks - Bridge.registry-tweaks) + " system-level";
+                icon: 2;
+            }
+            SkPill {
+                text: Bridge.applied-tweaks + " ACTIVE";
+                tint: Theme.success;
+                icon: 27;
+            }
+            SkButton {
+                text: "Scan";
+                kind: 1;
+                icon: 34;
+                loading: Bridge.scanning;
+                clicked => { Bridge.scan-system(); }
+            }
+        }
+
+        HorizontalLayout {
+            height: 38px;
+            spacing: 8px;
+            SearchBox { horizontal-stretch: 1; }
+            SkButton {
+                text: Bridge.favourite-filter ? "Favourites on" : "Favourites";
+                kind: Bridge.favourite-filter ? 0 : 1;
+                height: 38px;
+                icon: 27;
+                clicked => { Bridge.toggle-favourite-filter(); }
+            }
+        }
+
+        // category chips
+        ScrollView {
+            height: 34px;
+            content-height: self.height;
+            content-width: chips.preferred-width;
+            horizontal-stretch: 1;
+            chips := HorizontalLayout {
+                spacing: 6px;
+                for cat[i] in root.categories : FilterChip {
+                    text: cat;
+                    active: Bridge.category-filter == i - 1;
+                    clicked => { Bridge.set-category(i - 1); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 30px;
+            spacing: 6px;
+            for risk[i] in root.risks : FilterChip {
+                text: risk;
+                active: Bridge.risk-filter == i - 1;
+                clicked => { Bridge.set-risk(i - 1); }
+            }
+            Rectangle { width: 10px; background: transparent; }
+            for state[i] in root.states : FilterChip {
+                text: state;
+                active: Bridge.status-filter == i;
+                clicked => { Bridge.set-status(i); }
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            Text { text: "SORT"; color: Theme.text-muted; font-size: 8.5px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
+            FilterChip { text: "Name"; active: Bridge.sort-mode == 0; clicked => { Bridge.set-sort(0); } }
+            FilterChip { text: "Category"; active: Bridge.sort-mode == 1; clicked => { Bridge.set-sort(1); } }
+            FilterChip { text: "Risk"; active: Bridge.sort-mode == 2; clicked => { Bridge.set-sort(2); } }
+            FilterChip { text: "Applied"; active: Bridge.sort-mode == 3; clicked => { Bridge.set-sort(3); } }
+        }
+
+        HorizontalLayout {
+            height: 42px;
+            spacing: 8px;
+            Text {
+                text: Bridge.shown-count + " shown  ·  " + Bridge.selected-count + " selected";
+                color: Theme.text-secondary;
+                font-size: 10.5px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            SkButton { text: "Select safe"; kind: 2; height: 34px; icon: 27; clicked => { Bridge.select-safe(); } }
+            SkButton { text: "All"; kind: 2; height: 34px; clicked => { Bridge.select-all(); } }
+            SkButton { text: "None"; kind: 2; height: 34px; clicked => { Bridge.deselect-all(); } }
+            SkButton {
+                text: "Restore";
+                kind: 1;
+                height: 34px;
+                icon: 18;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.revert-selected(); }
+            }
+            SkButton {
+                text: "Apply selected";
+                height: 34px;
+                icon: 1;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.apply-selected(); }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            TweakList {
+                rows: Bridge.tweaks;
+            }
+        }
+    }
+}

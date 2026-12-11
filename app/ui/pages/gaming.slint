@@ -1,0 +1,119 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { TweakList } from "../widgets.slint";
+
+component GameLine inherits Rectangle {
+    in property <int> index: 0;
+    in property <string> name: "";
+    in property <string> path: "";
+    in property <string> source: "";
+    height: 50px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 9px;
+        Rectangle {
+            width: 26px; height: 26px; border-radius: 8px;
+            y: (parent.height - self.height) / 2;
+            background: #9333EA14;
+            Icon { x: 6px; y: 6px; kind: 3; size: 14px; tint: Theme.purple-accent; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text; font-size: 10.5px; font-weight: 600; overflow: elide; }
+            Text { text: root.path; color: Theme.text-muted; font-size: 8px; overflow: elide; }
+        }
+        SkPill { text: root.source; tint: Theme.text-muted; }
+        SkButton { text: "Auto"; kind: 2; height: 24px; clicked => { Bridge.set-game-gpu(root.index, 0); } }
+        SkButton { text: "Power"; kind: 2; height: 24px; clicked => { Bridge.set-game-gpu(root.index, 1); } }
+        SkButton { text: "High"; kind: 1; height: 24px; clicked => { Bridge.set-game-gpu(root.index, 2); } }
+    }
+    hover := TouchArea { }
+}
+
+export component GamingPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Gaming Optimisation";
+                subtitle: "Documented gaming behaviour, game discovery and per-application graphics preference.";
+                icon: 3;
+            }
+            SkButton { text: "Graphics settings"; kind: 1; icon: 5; clicked => { Bridge.open-graphics-settings(); } }
+            SkButton { text: "Refresh"; kind: 1; icon: 34; clicked => { Bridge.refresh-games(); } }
+        }
+
+        Rectangle {
+            height: 205px;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 3px;
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 8px;
+                    Icon { kind: 3; size: 15px; tint: Theme.purple-accent; }
+                    Text { text: "Installed games"; color: Theme.text; font-size: 12.5px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                    SkPill { text: Bridge.games.length + " DISCOVERED"; tint: Theme.text-muted; }
+                    Text { text: "Steam libraries · preference uses Windows UserGpuPreferences"; color: Theme.text-muted; font-size: 8.5px; vertical-alignment: center; }
+                }
+                if Bridge.games.length == 0 : Text {
+                    text: "No Steam games were found. You can still set per-app preferences in Windows graphics settings.";
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+                if Bridge.games.length > 0 : ListView {
+                    for game[i] in Bridge.games : GameLine {
+                        index: i;
+                        name: game.name;
+                        path: game.path;
+                        source: game.source;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            Text {
+                text: "Per-game selection targets the game's largest executable and changes the documented DirectX user preference. Restart the game to apply it.";
+                color: Theme.text-muted;
+                font-size: 9px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            SkButton { text: "Select safe"; kind: 2; height: 30px; clicked => { Bridge.select-safe(); } }
+            SkButton { text: "Apply selected"; height: 30px; enabled: Bridge.selected-count > 0; clicked => { Bridge.apply-selected(); } }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            TweakList {
+                rows: Bridge.category-tweaks;
+                empty-body: "Scan again or use the graphics settings shortcut above.";
+            }
+        }
+    }
+}

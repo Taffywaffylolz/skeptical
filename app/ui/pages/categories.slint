@@ -1,0 +1,153 @@
+import { Theme } from "../theme.slint";
+import { Bridge, TweakRow } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { TweakList } from "../widgets.slint";
+
+component CategoryContent inherits Rectangle {
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <string> detail: "";
+    in property <int> page-icon: 3;
+    in property <color> accent: Theme.purple-secondary;
+    in property <[TweakRow]> rows: [];
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 13px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: root.title;
+                subtitle: root.subtitle;
+                icon: root.page-icon;
+                accent: root.accent;
+            }
+            SkButton {
+                text: Bridge.scanning ? "Scanning…" : "Rescan";
+                kind: 1;
+                icon: 34;
+                loading: Bridge.scanning;
+                clicked => { Bridge.scan-system(); }
+            }
+        }
+
+        SkCard {
+            height: 66px;
+            background: @linear-gradient(110deg, #15101E 0%, #100D16 100%);
+            border-color: root.accent.transparentize(0.84);
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                alignment: center;
+                Icon { kind: 10; size: 17px; tint: root.accent; }
+                Text {
+                    text: root.detail;
+                    color: Theme.text-secondary;
+                    font-size: 10.5px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    wrap: word-wrap;
+                }
+                SkPill { text: root.rows.length + " TWEAKS"; tint: root.accent; }
+                SkPill { text: Bridge.applied-tweaks + " ACTIVE SYSTEM-WIDE"; tint: Theme.success; }
+            }
+        }
+
+        HorizontalLayout {
+            height: 40px;
+            spacing: 8px;
+            Text {
+                text: "Every change stores its previous value. Restores are verified against Windows.";
+                color: Theme.text-muted;
+                font-size: 10px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            SkButton { text: "Select safe"; kind: 2; height: 34px; icon: 27; clicked => { Bridge.select-safe(); } }
+            SkButton { text: "Deselect"; kind: 2; height: 34px; clicked => { Bridge.deselect-all(); } }
+            SkButton {
+                text: "Restore";
+                kind: 1;
+                height: 34px;
+                icon: 18;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.revert-selected(); }
+            }
+            SkButton {
+                text: "Apply selected";
+                height: 34px;
+                icon: 1;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.apply-selected(); }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+        }
+    }
+}
+
+export component CpuPage inherits CategoryContent {
+    title: "CPU Optimisation";
+    subtitle: "Processor power management, scheduling and thermal behaviour.";
+    detail: "Processor settings are implemented through the Windows power subsystem. Nothing here overclocks, unlocks hidden voltage controls or changes unsupported firmware settings.";
+    page-icon: 4;
+    accent: #C084FC;
+    rows: Bridge.category-tweaks;
+}
+
+export component GpuPage inherits CategoryContent {
+    title: "GPU Optimisation";
+    subtitle: "Hardware scheduling, per-application preference and graphics power behaviour.";
+    detail: "These operations use documented graphics settings. Driver panels remain the place for vendor-specific features; Skeptical reports what Windows exposes here.";
+    page-icon: 5;
+    accent: #C084FC;
+    rows: Bridge.category-tweaks;
+}
+
+export component RamPage inherits CategoryContent {
+    title: "RAM Optimisation";
+    subtitle: "Page file, memory management policy and working-set behaviour.";
+    detail: "No memory cleaner is included. Freeing standby memory by force does not improve performance; these settings tune how Windows manages memory under pressure.";
+    page-icon: 6;
+    accent: #45D69A;
+    rows: Bridge.category-tweaks;
+}
+
+export component StoragePage inherits CategoryContent {
+    title: "Storage Optimisation";
+    subtitle: "Indexing, Storage Sense, search and disk behaviour.";
+    detail: "Personal files are never deleted here. Cleanup lives on its own page and only touches known cache locations after you select them.";
+    page-icon: 7;
+    accent: #F2B85C;
+    rows: Bridge.category-tweaks;
+}
+
+export component WindowsPage inherits CategoryContent {
+    title: "Windows Optimisation";
+    subtitle: "Explorer, visual effects, search, notifications and background behaviour.";
+    detail: "These are user-facing Windows preferences, applied through supported interfaces. Compatibility checks run before anything is written.";
+    page-icon: 9;
+    accent: #A855F7;
+    rows: Bridge.category-tweaks;
+}
+
+export component PrivacyPage inherits CategoryContent {
+    title: "Privacy";
+    subtitle: "Diagnostics, advertising, activity history and application permissions.";
+    detail: "Privacy controls never disable Windows Defender, Firewall, UAC, SmartScreen, Secure Boot or TPM. Security features are not treated as telemetry.";
+    page-icon: 10;
+    accent: #C084FC;
+    rows: Bridge.category-tweaks;
+}

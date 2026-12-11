@@ -1,0 +1,309 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Bridge } from "state.slint";
+import { Icon, SkButton, SkModal, Toast, SkProgress, Spinner } from "components.slint";
+import { TitleBar } from "titlebar.slint";
+import { Sidebar } from "sidebar.slint";
+import { DashboardPage } from "pages/dashboard.slint";
+import { QuickPage } from "pages/quick.slint";
+import { LibraryPage } from "pages/library.slint";
+import { CpuPage, GpuPage, RamPage, StoragePage, WindowsPage, PrivacyPage } from "pages/categories.slint";
+import { GamingPage } from "pages/gaming.slint";
+import { NetworkPage } from "pages/network.slint";
+import { DebloatPage } from "pages/debloat.slint";
+import { ServicesPage } from "pages/services.slint";
+import { StartupPage } from "pages/startup.slint";
+import { PowerPage } from "pages/power.slint";
+import { ToolsPage } from "pages/tools.slint";
+import { CleanupPage } from "pages/cleanup.slint";
+import { DriversPage } from "pages/drivers.slint";
+import { BackupsPage } from "pages/backups.slint";
+import { MonitoringPage } from "pages/monitoring.slint";
+import { SettingsPage } from "pages/settings.slint";
+
+export component Workspace inherits Rectangle {
+    background: Theme.bg;
+    clip: true;
+
+    // ambient violet lighting
+    Rectangle {
+        x: -260px;
+        y: -300px;
+        width: 760px;
+        height: 760px;
+        border-radius: 380px;
+        background: @radial-gradient(circle, #9333EA14 0%, #9333EA00 68%);
+    }
+    Rectangle {
+        x: parent.width - 520px;
+        y: parent.height - 560px;
+        width: 760px;
+        height: 760px;
+        border-radius: 380px;
+        background: @radial-gradient(circle, #A855F70E 0%, #A855F700 68%);
+    }
+
+    VerticalLayout {
+        TitleBar { }
+        HorizontalLayout {
+            Sidebar { }
+            content := Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                background: transparent;
+
+                if Bridge.page == 0 : DashboardPage { width: content.width; height: content.height; }
+                if Bridge.page == 1 : QuickPage { width: content.width; height: content.height; }
+                if Bridge.page == 2 : LibraryPage { width: content.width; height: content.height; }
+                if Bridge.page == 3 : GamingPage { width: content.width; height: content.height; }
+                if Bridge.page == 4 : CpuPage { width: content.width; height: content.height; }
+                if Bridge.page == 5 : GpuPage { width: content.width; height: content.height; }
+                if Bridge.page == 6 : RamPage { width: content.width; height: content.height; }
+                if Bridge.page == 7 : StoragePage { width: content.width; height: content.height; }
+                if Bridge.page == 8 : NetworkPage { width: content.width; height: content.height; }
+                if Bridge.page == 9 : WindowsPage { width: content.width; height: content.height; }
+                if Bridge.page == 10 : PrivacyPage { width: content.width; height: content.height; }
+                if Bridge.page == 11 : DebloatPage { width: content.width; height: content.height; }
+                if Bridge.page == 12 : ServicesPage { width: content.width; height: content.height; }
+                if Bridge.page == 13 : StartupPage { width: content.width; height: content.height; }
+                if Bridge.page == 14 : PowerPage { width: content.width; height: content.height; }
+                if Bridge.page == 15 : ToolsPage { width: content.width; height: content.height; }
+                if Bridge.page == 16 : CleanupPage { width: content.width; height: content.height; }
+                if Bridge.page == 17 : DriversPage { width: content.width; height: content.height; }
+                if Bridge.page == 18 : BackupsPage { width: content.width; height: content.height; }
+                if Bridge.page == 19 : MonitoringPage { width: content.width; height: content.height; }
+                if Bridge.page == 20 : SettingsPage { width: content.width; height: content.height; }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ detail panel
+    Rectangle {
+        y: Theme.titlebar;
+        height: parent.height - Theme.titlebar;
+        width: 446px;
+        x: Bridge.detail-visible ? parent.width - self.width : parent.width;
+        background: @linear-gradient(160deg, #16111F 0%, #0D0B12 100%);
+        border-width: 0px;
+        drop-shadow-color: #000000A8;
+        drop-shadow-blur: 42px;
+        animate x { duration: 240ms; easing: ease-out; }
+        clip: true;
+
+        Rectangle {
+            x: 0;
+            width: 1px;
+            height: parent.height;
+            background: #A855F72E;
+        }
+
+        VerticalLayout {
+            padding: 22px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: Bridge.detail-category;
+                    color: Theme.purple-accent;
+                    font-size: 8.5px;
+                    font-weight: 700;
+                    letter-spacing: 1.2px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if Bridge.detail-admin : Rectangle {
+                    height: 20px; border-radius: 10px; width: 54px;
+                    background: #F2B85C14;
+                    Text { text: "ADMIN"; color: Theme.warning; font-size: 8px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                Rectangle {
+                    width: 28px; height: 28px; border-radius: 8px;
+                    background: hover.has-hover ? #FFFFFF10 : transparent;
+                    Icon { x: 7px; y: 7px; kind: 28; size: 14px; tint: Theme.text-muted; }
+                    hover := TouchArea { mouse-cursor: pointer; clicked => { Bridge.close-detail(); } }
+                }
+            }
+
+            Text {
+                text: Bridge.detail-name;
+                color: Theme.text;
+                font-size: 21px;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            Text {
+                text: Bridge.detail-summary;
+                color: Theme.text-secondary;
+                font-size: 11px;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 7px;
+                Rectangle {
+                    height: 22px; border-radius: 11px;
+                    width: 92px;
+                    background: Bridge.detail-risk-level == 2 ? #F16B7B12 : Bridge.detail-risk-level == 1 ? #F2B85C12 : #45D69A12;
+                    Text { text: Bridge.detail-risk + " risk"; color: Bridge.detail-risk-level == 2 ? Theme.danger : Bridge.detail-risk-level == 1 ? Theme.warning : Theme.success; font-size: 9px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                if Bridge.detail-compatible : Rectangle {
+                    height: 22px; border-radius: 11px; width: 96px;
+                    background: #45D69A10;
+                    Text { text: "COMPATIBLE"; color: Theme.success; font-size: 8px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                if !Bridge.detail-compatible : Rectangle {
+                    height: 22px; border-radius: 11px; width: 96px;
+                    background: #F16B7B12;
+                    Text { text: "UNSUPPORTED"; color: Theme.danger; font-size: 8px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                Rectangle {
+                    height: 22px; border-radius: 11px;
+                    width: restart-text.width + 18px;
+                    background: #FFFFFF08;
+                    restart-text := Text { x: 9px; y: 0; height: parent.height; text: Bridge.detail-restart; color: Theme.text-muted; font-size: 8.5px; vertical-alignment: center; }
+                }
+            }
+
+            Rectangle { height: 1px; background: #FFFFFF0A; }
+
+            ScrollView {
+                vertical-stretch: 1;
+                content-width: self.width;
+                VerticalLayout {
+                    spacing: 12px;
+                    width: parent.width;
+
+                    Text { text: "WHAT CHANGES"; color: Theme.text-muted; font-size: 8.5px; font-weight: 700; letter-spacing: 1.1px; }
+                    Text {
+                        text: Bridge.detail-explanation;
+                        color: Theme.text-secondary;
+                        font-size: 10.5px;
+                        wrap: word-wrap;
+                    }
+
+                    Text { text: "CURRENT STATE"; color: Theme.text-muted; font-size: 8.5px; font-weight: 700; letter-spacing: 1.1px; }
+                    Rectangle {
+                        height: 38px;
+                        border-radius: 8px;
+                        background: #0B0A10;
+                        border-width: 1px;
+                        border-color: #FFFFFF0A;
+                        Text { x: 10px; y: 0; width: parent.width - 20px; height: parent.height; text: Bridge.detail-state; color: Bridge.detail-applied ? Theme.success : Theme.text-secondary; font-size: 10px; vertical-alignment: center; overflow: elide; }
+                    }
+
+                    Text { text: "EXPECTED BENEFIT"; color: Theme.text-muted; font-size: 8.5px; font-weight: 700; letter-spacing: 1.1px; }
+                    Text {
+                        text: Bridge.detail-benefit == "" ? "Documented Windows behaviour change. No synthetic performance claim is made." : Bridge.detail-benefit;
+                        color: Theme.text-secondary;
+                        font-size: 10.5px;
+                        wrap: word-wrap;
+                    }
+
+                    Text { text: "IMPLEMENTATION"; color: Theme.text-muted; font-size: 8.5px; font-weight: 700; letter-spacing: 1.1px; }
+                    Rectangle {
+                        height: 58px;
+                        border-radius: 8px;
+                        background: #0B0A10;
+                        border-width: 1px;
+                        border-color: #FFFFFF0A;
+                        VerticalLayout {
+                            padding: 9px;
+                            spacing: 2px;
+                            Text { text: Bridge.detail-kind + " · " + Bridge.detail-target; color: Theme.text-secondary; font-family: "Cascadia Mono"; font-size: 8.5px; wrap: word-wrap; }
+                            Text { text: "Original value is captured and the result is re-read before success is reported."; color: Theme.text-muted; font-size: 8px; }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: #FFFFFF0A; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                SkButton {
+                    text: Bridge.detail-favourite ? "Favourited" : "Favourite";
+                    kind: 1;
+                    icon: 27;
+                    height: 38px;
+                    clicked => { Bridge.toggle-favourite(Bridge.detail-id); }
+                }
+                SkButton {
+                    text: Bridge.detail-applied ? "Restore previous" : "Apply tweak";
+                    kind: Bridge.detail-applied ? 1 : 0;
+                    icon: Bridge.detail-applied ? 18 : 1;
+                    height: 38px;
+                    horizontal-stretch: 1;
+                    clicked => {
+                        if Bridge.detail-applied {
+                            Bridge.revert-one(Bridge.detail-id);
+                        } else {
+                            Bridge.apply-one(Bridge.detail-id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ toast
+    Timer {
+        interval: 4s;
+        running: Bridge.toast-visible;
+        triggered => { Bridge.toast-visible = false; }
+    }
+    Toast {
+        x: parent.width - self.width - 22px;
+        y: parent.height - self.height - 22px;
+        title: Bridge.toast-title;
+        body: Bridge.toast-body;
+        kind: Bridge.toast-kind;
+        shown: Bridge.toast-visible;
+        closed => { Bridge.toast-visible = false; }
+    }
+
+    // ------------------------------------------------------------------- busy
+    if Bridge.busy : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #050408AA;
+
+        Rectangle {
+            width: 380px;
+            height: 170px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 18px;
+            background: @linear-gradient(145deg, #1B1524 0%, #100D16 100%);
+            border-width: 1px;
+            border-color: #A855F73A;
+            drop-shadow-color: #000000C0;
+            drop-shadow-blur: 44px;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 13px;
+                HorizontalLayout {
+                    spacing: 11px;
+                    Spinner { running: true; size: 20px; }
+                    Text { text: Bridge.busy-text; color: Theme.text; font-size: 13px; font-weight: 650; vertical-alignment: center; }
+                }
+                Text { text: "Saving original state, applying, then verifying against Windows."; color: Theme.text-muted; font-size: 10px; wrap: word-wrap; }
+                SkProgress { value: Bridge.busy-progress; }
+                Text { text: "Do not close the application while an operation is running."; color: Theme.text-muted; font-size: 8.5px; }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ modal
+    SkModal {
+        width: parent.width;
+        height: parent.height;
+        open: Bridge.modal-visible;
+        title: Bridge.modal-title;
+        body: Bridge.modal-body;
+        confirm-label: Bridge.modal-confirm-label;
+        danger: Bridge.modal-danger;
+        confirmed => { Bridge.confirm-modal(); }
+        cancelled => { Bridge.cancel-modal(); }
+    }
+}

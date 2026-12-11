@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+.cloud-attachments/
+.freebuff/
+.env
+.env.*
+!.env.example
+auth-server/.env
+*.log
+.DS_Store
+Thumbs.db

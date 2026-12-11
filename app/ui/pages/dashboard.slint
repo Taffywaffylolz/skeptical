@@ -1,0 +1,225 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, SectionTitle, GraphCard, StatCardView, SkPill, Icon, SkProgress } from "../components.slint";
+import { KeyValue, ActionTile, MiniStat } from "../widgets.slint";
+
+export component DashboardPage inherits Rectangle {
+    background: transparent;
+
+    ScrollView {
+        content-width: self.width;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 20px;
+            spacing: 18px;
+            width: parent.width;
+
+            HorizontalLayout {
+                spacing: 12px;
+                PageHeader {
+                    horizontal-stretch: 1;
+                    title: "Dashboard";
+                    subtitle: "A live, verified view of this Windows system.";
+                    icon: 0;
+                }
+                if Bridge.scanning : Rectangle {
+                    width: 130px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: #9333EA12;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Scanning system…"; color: Theme.purple-accent; font-size: 10px; horizontal-alignment: center; }
+                    }
+                }
+                SkButton {
+                    text: Bridge.scanning ? "Scanning" : "Scan system";
+                    icon: 1;
+                    loading: Bridge.scanning;
+                    clicked => { Bridge.scan-system(); }
+                }
+                SkButton {
+                    text: "Backup";
+                    kind: 1;
+                    icon: 18;
+                    clicked => { Bridge.create-backup(); }
+                }
+                SkButton {
+                    text: "Refresh";
+                    kind: 2;
+                    icon: 34;
+                    clicked => { Bridge.refresh-dashboard(); }
+                }
+            }
+
+            // Hardware overview
+            HorizontalLayout {
+                spacing: 12px;
+                for card in Bridge.hardware-stats : StatCardView {
+                    data: card;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            // Live performance
+            HorizontalLayout {
+                spacing: 12px;
+                GraphCard {
+                    horizontal-stretch: 1;
+                    title: "CPU UTILISATION";
+                    value: Bridge.cpu-usage-text;
+                    accent: Theme.purple-secondary;
+                    line: Bridge.cpu-chart;
+                    area: Bridge.cpu-area;
+                    footer: "Last 60 seconds · " + Bridge.cpu-temp;
+                }
+                GraphCard {
+                    horizontal-stretch: 1;
+                    title: "MEMORY PRESSURE";
+                    value: Bridge.ram-usage-text;
+                    accent: #45D69A;
+                    line: Bridge.ram-chart;
+                    area: Bridge.ram-area;
+                    footer: Bridge.process-count + " processes · " + Bridge.ram-text;
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                GraphCard {
+                    horizontal-stretch: 1;
+                    title: "GPU ENGINE";
+                    value: Bridge.gpu-usage-text;
+                    accent: #C084FC;
+                    line: Bridge.gpu-chart;
+                    area: Bridge.gpu-area;
+                    footer: Bridge.gpu-name;
+                }
+                GraphCard {
+                    horizontal-stretch: 1;
+                    title: "DISK THROUGHPUT";
+                    value: Bridge.disk-usage-text;
+                    accent: #F2B85C;
+                    line: Bridge.disk-chart;
+                    area: Bridge.disk-area;
+                    footer: Bridge.storage-summary + " · read + write";
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                ActionTile {
+                    horizontal-stretch: 1;
+                    title: "Quick optimisation";
+                    body: "Review safe recommendations.";
+                    icon: 13;
+                    accent: #A855F7;
+                    clicked => { Bridge.navigate(1); }
+                }
+                ActionTile {
+                    horizontal-stretch: 1;
+                    title: "Tweak library";
+                    body: Bridge.total-tweaks + " verified operations.";
+                    icon: 2;
+                    accent: #C084FC;
+                    clicked => { Bridge.open-library(); }
+                }
+                ActionTile {
+                    horizontal-stretch: 1;
+                    title: "Create a backup";
+                    body: "Capture every applied setting.";
+                    icon: 18;
+                    accent: #45D69A;
+                    clicked => { Bridge.create-backup(); }
+                }
+                ActionTile {
+                    horizontal-stretch: 1;
+                    title: "Restore point";
+                    body: "Ask Windows for a checkpoint.";
+                    icon: 10;
+                    accent: #F2B85C;
+                    clicked => { Bridge.save-restore-point(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+
+                SkCard {
+                    horizontal-stretch: 1.35;
+                    height: 318px;
+                    VerticalLayout {
+                        padding: 17px;
+                        spacing: 7px;
+                        SectionTitle {
+                            title: "Recent activity";
+                            subtitle: "Every recorded operation, newest first.";
+                            action: "View library";
+                            action-clicked => { Bridge.open-library(); }
+                        }
+                        Rectangle { height: 2px; background: transparent; }
+                        for item[i] in Bridge.activity : VerticalLayout {
+                            if i < 7 : HorizontalLayout {
+                                height: 34px;
+                                spacing: 9px;
+                                Rectangle {
+                                    width: 6px; height: 6px; border-radius: 3px;
+                                    y: (parent.height - self.height) / 2;
+                                    background: item.success ? (item.kind == "error" ? Theme.danger : Theme.success) : Theme.warning;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px;
+                                    horizontal-stretch: 1;
+                                    Text { text: item.title; color: Theme.text; font-size: 10.5px; font-weight: 600; overflow: elide; }
+                                    Text { text: item.detail; color: Theme.text-muted; font-size: 9px; overflow: elide; }
+                                }
+                                Text { text: item.time; color: Theme.text-muted; font-size: 9px; vertical-alignment: center; }
+                            }
+                        }
+                        if Bridge.activity.length == 0 : Text {
+                            text: "No activity yet. Apply a tweak or run a scan.";
+                            color: Theme.text-muted;
+                            font-size: 10.5px;
+                        }
+                    }
+                }
+
+                SkCard {
+                    horizontal-stretch: 1;
+                    height: 318px;
+                    VerticalLayout {
+                        padding: 17px;
+                        spacing: 5px;
+                        SectionTitle {
+                            title: "This machine";
+                            subtitle: Bridge.hostname + "  ·  " + Bridge.uptime-text;
+                        }
+                        Rectangle { height: 3px; background: transparent; }
+                        KeyValue { label: "Windows"; value: Bridge.windows-name; }
+                        KeyValue { label: "Build"; value: Bridge.windows-build; }
+                        KeyValue { label: "Mainboard"; value: Bridge.board-name; }
+                        KeyValue { label: "Storage"; value: Bridge.storage-summary; }
+                        KeyValue { label: "Power plan"; value: Bridge.power-plan; }
+                        KeyValue { label: "Secure Boot"; value: Bridge.secure-boot; }
+                        HorizontalLayout {
+                            padding-top: 6px;
+                            spacing: 8px;
+                            SkPill {
+                                text: Bridge.is-admin ? "ADMIN" : "STANDARD USER";
+                                tint: Bridge.is-admin ? Theme.success : Theme.warning;
+                                icon: 10;
+                            }
+                            SkPill {
+                                text: Bridge.reboot-state;
+                                tint: Bridge.reboot-state == "Restart pending" ? Theme.warning : Theme.text-muted;
+                                icon: 34;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

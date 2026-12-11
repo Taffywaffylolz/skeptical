@@ -1,0 +1,139 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { TweakList, MiniStat } from "../widgets.slint";
+
+component PlanLine inherits Rectangle {
+    in property <string> id: "";
+    in property <string> name: "";
+    in property <bool> active: false;
+    height: 52px;
+    background: root.active ? #9333EA12 : hover.has-hover ? #141019 : transparent;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.active ? #A855F733 : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 10px;
+        Rectangle {
+            width: 28px; height: 28px; border-radius: 9px;
+            y: (parent.height - self.height) / 2;
+            background: root.active ? #9333EA22 : #FFFFFF08;
+            Icon { x: 7px; y: 7px; kind: 14; size: 14px; tint: root.active ? Theme.purple-accent : Theme.text-muted; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text; font-size: 11.5px; font-weight: 600; overflow: elide; }
+            Text { text: root.id; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        if root.active : SkPill { text: "ACTIVE"; tint: Theme.success; icon: 27; }
+        if !root.active : SkButton { text: "Activate"; kind: 1; height: 28px; clicked => { Bridge.activate-plan(root.id); } }
+    }
+    hover := TouchArea { }
+}
+
+export component PowerPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Power Plans";
+                subtitle: "Native Windows power schemes. Custom plans inherit the full advanced power configuration.";
+                icon: 14;
+            }
+            SkButton { text: "Refresh"; kind: 1; icon: 34; clicked => { Bridge.refresh-plans(); } }
+            SkButton { text: "Create custom plan"; icon: 36; clicked => { Bridge.create-plan(); } }
+        }
+
+        SkCard {
+            height: 78px;
+            background: @linear-gradient(120deg, #1A1228 0%, #110E18 100%);
+            HorizontalLayout {
+                padding: 15px;
+                spacing: 16px;
+                MiniStat { label: "CURRENT PLAN"; value: Bridge.power-plan; tint: Theme.purple-accent; horizontal-stretch: 1.5; }
+                Rectangle { width: 1px; height: parent.height; background: #FFFFFF0A; }
+                MiniStat { label: "PROCESSOR POLICY"; value: "Managed by plan"; horizontal-stretch: 1; }
+                Rectangle { width: 1px; height: parent.height; background: #FFFFFF0A; }
+                MiniStat { label: "BATTERY / AC"; value: "Both configured"; horizontal-stretch: 1; }
+                Rectangle { width: 1px; height: parent.height; background: #FFFFFF0A; }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 3px;
+                    horizontal-stretch: 1.4;
+                    Text { text: "Windows exposes processor, sleep and display timeouts as advanced plan settings. The verified power tweaks below use those same interfaces."; color: Theme.text-secondary; font-size: 9.5px; wrap: word-wrap; }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 14px;
+            vertical-stretch: 1;
+
+            Rectangle {
+                width: 40%;
+                background: #0F0D15;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: #FFFFFF08;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        height: 32px;
+                        Text { text: "Available plans"; color: Theme.text; font-size: 12px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: Bridge.plans.length + " PLANS"; tint: Theme.text-muted; }
+                    }
+                    ListView {
+                        for plan in Bridge.plans : PlanLine {
+                            id: plan.id;
+                            name: plan.name;
+                            active: plan.active;
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #0F0D15;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: #FFFFFF08;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        height: 32px;
+                        Text { text: "Processor & power tweaks"; color: Theme.text; font-size: 12px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: Bridge.category-tweaks.length + " AVAILABLE"; tint: Theme.text-muted; }
+                    }
+                    TweakList {
+                        vertical-stretch: 1;
+                        rows: Bridge.category-tweaks;
+                        empty-title: "No power tweaks available";
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            Text { text: "Power configuration is read with powercfg. Processor settings are only written when the plan exposes them."; color: Theme.text-muted; font-size: 9px; vertical-alignment: center; horizontal-stretch: 1; }
+            SkButton { text: "Select safe"; kind: 2; height: 30px; clicked => { Bridge.select-safe(); } }
+            SkButton { text: "Apply selected"; height: 30px; enabled: Bridge.selected-count > 0; clicked => { Bridge.apply-selected(); } }
+        }
+    }
+}

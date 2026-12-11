@@ -1,0 +1,334 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+// Shared workspace widgets: tweak rows, filter chips, key/value rows, tiles.
+
+import { Theme } from "theme.slint";
+import { Bridge, TweakRow } from "state.slint";
+import { Icon, SkCard, SkCheckbox, SkPill, SkButton, Spinner } from "components.slint";
+
+export component FavouriteStar inherits Rectangle {
+    in property <bool> on: false;
+    callback clicked();
+    width: 26px;
+    height: 26px;
+    background: transparent;
+
+    Path {
+        x: 4px; y: 4px;
+        width: 18px; height: 18px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.5l6.3-.8Z";
+        stroke: root.on ? Theme.warning : Theme.text-muted;
+        stroke-width: 1.7px;
+        stroke-line-join: round;
+        fill: root.on ? Theme.warning : transparent;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FilterChip inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> active: false;
+    in property <int> count: -1;
+    callback clicked();
+    height: 28px;
+    border-radius: 14px;
+    background: root.active ? #9333EA2A : hover.has-hover ? #1B1626 : transparent;
+    border-width: 1px;
+    border-color: root.active ? #A855F766 : #FFFFFF10;
+    animate background { duration: 120ms; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 5px;
+        alignment: center;
+        Text {
+            text: root.text;
+            color: root.active ? Theme.purple-accent : Theme.text-secondary;
+            font-size: 11px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        if root.count >= 0 : Text {
+            text: root.count;
+            color: root.active ? Theme.purple-accent : Theme.text-muted;
+            font-size: 10px;
+            vertical-alignment: center;
+        }
+    }
+    hover := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component KeyValue inherits Rectangle {
+    in property <string> label: "";
+    in property <string> value: "—";
+    background: transparent;
+    height: 30px;
+    HorizontalLayout {
+        alignment: space-between;
+        spacing: 12px;
+        Text { text: root.label; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
+        Text {
+            text: root.value;
+            color: Theme.text;
+            font-size: 11px;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component ActionTile inherits Rectangle {
+    in property <string> title: "";
+    in property <string> body: "";
+    in property <int> icon: 1;
+    in property <color> accent: Theme.purple-secondary;
+    callback clicked();
+    height: 96px;
+    SkCard {
+        background: @linear-gradient(145deg, #16111F 0%, #100D16 100%);
+        border-color: root.accent.transparentize(0.82);
+        VerticalLayout {
+            padding: 14px;
+            spacing: 5px;
+            HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    width: 28px; height: 28px;
+                    border-radius: 9px;
+                    background: root.accent.transparentize(0.86);
+                    Icon { x: 6px; y: 6px; kind: root.icon; size: 16px; tint: root.accent; }
+                }
+                Text {
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: 12.5px;
+                    font-weight: 650;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                text: root.body;
+                color: Theme.text-muted;
+                font-size: 10.5px;
+                wrap: word-wrap;
+                max-lines: 2;
+            }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+export component MiniStat inherits Rectangle {
+    in property <string> label: "";
+    in property <string> value: "";
+    in property <color> tint: Theme.purple-accent;
+    background: transparent;
+    height: 52px;
+    VerticalLayout {
+        spacing: 2px;
+        alignment: center;
+        Text { text: root.label; color: Theme.text-muted; font-size: 9.5px; font-weight: 600; letter-spacing: 0.6px; }
+        Text { text: root.value; color: root.tint; font-size: 18px; font-weight: 700; overflow: elide; }
+    }
+}
+
+export component RiskPill inherits Rectangle {
+    in property <string> text: "";
+    in property <int> level: 0;
+    height: 20px;
+    border-radius: 10px;
+    background: root.level == 2 ? #F16B7B14 : root.level == 1 ? #F2B85C14 : #45D69A12;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        alignment: center;
+        Text {
+            text: root.text;
+            color: root.level == 2 ? Theme.danger : root.level == 1 ? Theme.warning : Theme.success;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component TweakRowView inherits Rectangle {
+    in property <TweakRow> data;
+    height: 76px;
+    background: root.data.selected ? #171120 : hover.has-hover ? #111017 : transparent;
+    border-radius: 10px;
+    animate background { duration: 110ms; }
+
+    hover := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Bridge.open-detail(root.data.id); }
+    }
+
+    Rectangle {
+        x: 12px;
+        y: 16px;
+        width: 2px;
+        height: parent.height - 32px;
+        border-radius: 1px;
+        background: root.data.applied ? Theme.success : root.data.selected ? Theme.purple : transparent;
+    }
+
+    HorizontalLayout {
+        padding-left: 26px;
+        padding-right: 12px;
+        spacing: 12px;
+
+        SkCheckbox {
+            checked: root.data.selected;
+            toggled => { Bridge.toggle-select(root.data.id); }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.data.name;
+                    color: Theme.text;
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if root.data.applied : SkPill {
+                    text: "ACTIVE";
+                    tint: Theme.success;
+                    fill: #45D69A12;
+                    height: 18px;
+                }
+            }
+            Text {
+                text: root.data.summary;
+                color: Theme.text-muted;
+                font-size: 10.5px;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: root.data.state;
+            color: root.data.applied ? Theme.success : Theme.text-secondary;
+            font-size: 10px;
+            width: 150px;
+            horizontal-alignment: right;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+
+        RiskPill {
+            text: root.data.risk;
+            level: root.data.risk-level;
+        }
+
+        FavouriteStar {
+            on: root.data.favourite;
+            clicked => { Bridge.toggle-favourite(root.data.id); }
+        }
+
+        Text {
+            text: "›";
+            color: Theme.text-muted;
+            font-size: 17px;
+            vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        x: 26px;
+        y: parent.height - 1px;
+        width: parent.width - 38px;
+        height: 1px;
+        background: #FFFFFF07;
+    }
+}
+
+export component TweakList inherits Rectangle {
+    in property <[TweakRow]> rows: [];
+    in property <string> empty-title: "No tweaks match";
+    in property <string> empty-body: "Change the filters or search for something else.";
+    background: transparent;
+
+    if root.rows.length == 0 : Rectangle {
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Rectangle {
+                width: 46px; height: 46px; border-radius: 14px;
+                background: #A855F710;
+                Icon { x: 12px; y: 12px; kind: 21; size: 22px; tint: Theme.purple-accent; }
+            }
+            Text { text: root.empty-title; color: Theme.text; font-size: 13px; font-weight: 600; horizontal-alignment: center; }
+            Text { text: root.empty-body; color: Theme.text-muted; font-size: 11px; horizontal-alignment: center; }
+        }
+    }
+    if root.rows.length > 0 : ListView {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+        height: parent.height - 12px;
+        for item in root.rows : TweakRowView { data: item; }
+    }
+}
+
+export component LoadingBlock inherits Rectangle {
+    in property <bool> active: false;
+    in property <string> text: "Loading";
+    background: transparent;
+    height: 60px;
+    if root.active : HorizontalLayout {
+        alignment: center;
+        spacing: 10px;
+        Spinner { running: root.active; size: 16px; }
+        Text { text: root.text; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
+    }
+}
+
+export component ToolButton inherits Rectangle {
+    in property <string> title: "";
+    in property <string> body: "";
+    in property <int> icon: 15;
+    callback clicked();
+    height: 82px;
+    border-radius: 12px;
+    background: hover.has-hover ? #191322 : #121019;
+    border-width: 1px;
+    border-color: hover.has-hover ? #A855F744 : #FFFFFF0A;
+    animate background { duration: 130ms; }
+    HorizontalLayout {
+        padding: 13px;
+        spacing: 10px;
+        Rectangle {
+            width: 32px; height: 32px; border-radius: 10px;
+            y: (parent.height - self.height) / 2;
+            background: #9333EA16;
+            Icon { x: 8px; y: 8px; kind: root.icon; size: 16px; tint: Theme.purple-accent; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            Text { text: root.title; color: Theme.text; font-size: 11.5px; font-weight: 650; overflow: elide; }
+            Text { text: root.body; color: Theme.text-muted; font-size: 9.5px; overflow: elide; }
+        }
+    }
+    hover := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

@@ -1,0 +1,178 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { TweakList, KeyValue } from "../widgets.slint";
+
+component AdapterLine inherits Rectangle {
+    in property <string> name: "";
+    in property <string> description: "";
+    in property <string> status: "";
+    in property <string> speed: "";
+    in property <string> dns: "";
+    in property <string> ipv4: "";
+    height: 58px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 10px;
+        Rectangle {
+            width: 26px; height: 26px; border-radius: 8px;
+            y: (parent.height - self.height) / 2;
+            background: #45D69A12;
+            Icon { x: 6px; y: 6px; kind: 8; size: 14px; tint: Theme.success; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1.2;
+            Text { text: root.name; color: Theme.text; font-size: 10.5px; font-weight: 600; overflow: elide; }
+            Text { text: root.description; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            width: 130px;
+            Text { text: root.ipv4; color: Theme.text-secondary; font-size: 8.5px; overflow: elide; }
+            Text { text: root.speed; color: Theme.text-muted; font-size: 8px; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            width: 180px;
+            Text { text: "DNS"; color: Theme.text-muted; font-size: 8px; }
+            Text { text: root.dns; color: Theme.text-secondary; font-size: 8.5px; overflow: elide; }
+        }
+        Rectangle {
+            width: 66px; height: 22px; border-radius: 11px;
+            background: root.status == "Up" ? #45D69A12 : #FFFFFF08;
+            Text { text: root.status; color: root.status == "Up" ? Theme.success : Theme.text-muted; font-size: 8.5px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        SkButton { text: "Use DNS"; kind: 1; height: 26px; clicked => { Bridge.set-dns(root.name); } }
+    }
+    hover := TouchArea { }
+}
+
+component DnsField inherits Rectangle {
+    height: 34px;
+    border-radius: 8px;
+    background: #0A090F;
+    border-width: 1px;
+    border-color: field.has-focus ? #A855F777 : #FFFFFF10;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 6px;
+        Text { text: "DNS"; color: Theme.text-muted; font-size: 8px; font-weight: 700; letter-spacing: 0.7px; vertical-alignment: center; }
+        field := TextInput {
+            text <=> Bridge.dns-input;
+            color: Theme.text;
+            font-family: "Cascadia Mono";
+            font-size: 9px;
+            vertical-alignment: center;
+            single-line: true;
+        }
+    }
+}
+
+export component NetworkPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 10px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Network Optimisation";
+                subtitle: "Adapters, resolver configuration and honest latency measurement. No invented TCP hacks.";
+                icon: 8;
+            }
+            SkButton { text: "Flush DNS"; kind: 1; icon: 34; clicked => { Bridge.flush-dns(); } }
+            SkButton { text: "Measure latency"; kind: 1; icon: 19; clicked => { Bridge.ping-host(); } }
+            SkButton { text: "Refresh"; kind: 2; icon: 34; clicked => { Bridge.refresh-network(); } }
+        }
+
+        Rectangle {
+            height: 192px;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 3px;
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 8px;
+                    Icon { kind: 8; size: 15px; tint: Theme.success; }
+                    Text { text: "Network adapters"; color: Theme.text; font-size: 12.5px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                    SkPill { text: Bridge.adapters.length + " ADAPTERS"; tint: Theme.text-muted; }
+                    if Bridge.ping-text != "" : SkPill { text: Bridge.ping-text; tint: Theme.success; }
+                }
+                if Bridge.adapters.length == 0 : Text {
+                    text: "No adapters were returned by Get-NetAdapter.";
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+                if Bridge.adapters.length > 0 : ListView {
+                    for adapter in Bridge.adapters : AdapterLine {
+                        name: adapter.name;
+                        description: adapter.description;
+                        status: adapter.status;
+                        speed: adapter.speed;
+                        dns: adapter.dns;
+                        ipv4: adapter.ipv4;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            SkCard {
+                horizontal-stretch: 1.2;
+                height: 126px;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Resolver configuration"; color: Theme.text; font-size: 12px; font-weight: 650; }
+                    Text { text: "Enter up to two IPv4 or IPv6 addresses, then press Use DNS on an adapter. This uses Set-DnsClientServerAddress and needs administrator rights."; color: Theme.text-muted; font-size: 9px; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        DnsField { horizontal-stretch: 1; }
+                        if !Bridge.is-admin : SkPill { text: "ADMIN NEEDED"; tint: Theme.warning; }
+                    }
+                }
+            }
+            SkCard {
+                horizontal-stretch: 0.9;
+                height: 126px;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 2px;
+                    Text { text: "Stack & proxy"; color: Theme.text; font-size: 12px; font-weight: 650; }
+                    KeyValue { label: "Proxy"; value: Bridge.proxy-text; }
+                    Text { text: Bridge.tcp-text; color: Theme.text-muted; font-family: "Cascadia Mono"; font-size: 8px; wrap: word-wrap; max-lines: 3; }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            TweakList {
+                rows: Bridge.category-tweaks;
+                empty-body: "Only documented TCP and DNS settings are included; adapter state is shown above.";
+            }
+        }
+    }
+}

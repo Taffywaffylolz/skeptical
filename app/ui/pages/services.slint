@@ -1,0 +1,187 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill, Spinner } from "../components.slint";
+
+component SearchLine inherits Rectangle {
+    height: 36px;
+    border-radius: 9px;
+    background: #121019;
+    border-width: 1px;
+    border-color: field.has-focus ? #A855F777 : #FFFFFF10;
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 10px;
+        spacing: 7px;
+        Icon { kind: 21; size: 14px; tint: Theme.text-muted; }
+        field := TextInput {
+            text <=> Bridge.service-query;
+            edited => { Bridge.set-service-query(self.text); }
+            color: Theme.text;
+            font-size: 11px;
+            vertical-alignment: center;
+            single-line: true;
+        }
+    }
+}
+
+component ServiceLine inherits Rectangle {
+    in property <string> name: "";
+    in property <string> display: "";
+    in property <string> description: "";
+    in property <string> state: "";
+    in property <string> start: "";
+    in property <bool> running: false;
+    in property <bool> editable: true;
+    height: 62px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 9px;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Rectangle {
+            width: 23px; height: 23px; border-radius: 7px;
+            y: (parent.height - self.height) / 2;
+            background: root.running ? #45D69A16 : #FFFFFF08;
+            Icon { x: 5px; y: 5px; kind: 12; size: 13px; tint: root.running ? Theme.success : Theme.text-muted; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.display; color: Theme.text; font-size: 11px; font-weight: 600; overflow: elide; }
+            Text { text: root.name + "  ·  " + root.description; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        Rectangle {
+            width: 70px;
+            height: 22px;
+            border-radius: 11px;
+            background: root.running ? #45D69A12 : #FFFFFF08;
+            Text {
+                text: root.state;
+                color: root.running ? Theme.success : Theme.text-muted;
+                font-size: 8.5px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            width: 74px;
+            height: 24px;
+            border-radius: 6px;
+            background: #121019;
+            Text {
+                text: root.start;
+                color: Theme.text-secondary;
+                font-size: 8.5px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        SkButton {
+            text: "Auto";
+            kind: root.start == "Automatic" ? 0 : 2;
+            height: 26px;
+            enabled: root.editable && root.start != "Automatic";
+            clicked => { Bridge.set-service(root.name, "Automatic"); }
+        }
+        SkButton {
+            text: "Manual";
+            kind: root.start == "Manual" ? 0 : 2;
+            height: 26px;
+            enabled: root.editable && root.start != "Manual";
+            clicked => { Bridge.set-service(root.name, "Manual"); }
+        }
+        SkButton {
+            text: "Off";
+            kind: 3;
+            height: 26px;
+            enabled: root.editable && root.start != "Disabled";
+            clicked => { Bridge.set-service(root.name, "Disabled"); }
+        }
+    }
+    hover := TouchArea { }
+}
+
+export component ServicesPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Services";
+                subtitle: "Natively discovered Windows services. Start modes are changed through the Service Control Manager.";
+                icon: 12;
+            }
+            if Bridge.services-loading : HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Spinner { running: true; size: 15px; }
+                Text { text: "Reading services"; color: Theme.text-muted; font-size: 10px; vertical-alignment: center; }
+            }
+            SkButton { text: "Restart Explorer"; kind: 1; icon: 34; clicked => { Bridge.restart-explorer(); } }
+            SkButton { text: "Refresh"; kind: 1; icon: 34; clicked => { Bridge.refresh-services(); } }
+        }
+
+        if !Bridge.is-admin : SkCard {
+            height: 46px;
+            background: #2A1E14;
+            border-color: #F2B85C44;
+            HorizontalLayout {
+                padding-left: 14px;
+                spacing: 9px;
+                alignment: center;
+                Icon { kind: 30; size: 15px; tint: Theme.warning; }
+                Text {
+                    text: "Standard permissions: services are read-only. Restart Skeptical as administrator to change start modes.";
+                    color: Theme.warning;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 38px;
+            spacing: 10px;
+            SearchLine { horizontal-stretch: 1; }
+            SkPill { text: Bridge.services.length + " SERVICES"; tint: Theme.text-muted; }
+            Text {
+                text: "Avoid disabling services that devices or Windows features need. Every change is backed up.";
+                color: Theme.text-muted;
+                font-size: 9px;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            ListView {
+                for service in Bridge.services : ServiceLine {
+                    name: service.name;
+                    display: service.display;
+                    description: service.description;
+                    state: service.state;
+                    start: service.start;
+                    running: service.running;
+                    editable: service.can-edit;
+                }
+            }
+        }
+    }
+}

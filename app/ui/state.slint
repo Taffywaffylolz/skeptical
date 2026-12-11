@@ -1,0 +1,396 @@
+// Shared application state and callbacks. Rust owns every value; the UI renders it.
+
+export struct TweakRow {
+    id: string,
+    name: string,
+    summary: string,
+    benefit: string,
+    category: string,
+    risk: string,
+    risk-level: int,
+    state: string,
+    restart: string,
+    applied: bool,
+    selected: bool,
+    favourite: bool,
+    compatible: bool,
+    admin: bool,
+}
+
+export struct StatCard {
+    label: string,
+    value: string,
+    sub: string,
+    icon: int,
+    accent: color,
+}
+
+export struct ActivityItem {
+    title: string,
+    detail: string,
+    time: string,
+    kind: string,
+    success: bool,
+}
+
+export struct NavEntry {
+    label: string,
+    icon: int,
+    badge: string,
+}
+
+export struct ServiceRow {
+    name: string,
+    display: string,
+    description: string,
+    state: string,
+    start: string,
+    can-edit: bool,
+    running: bool,
+}
+
+export struct TaskRow {
+    path: string,
+    name: string,
+    folder: string,
+    enabled: bool,
+    state: string,
+}
+
+export struct StartupRow {
+    name: string,
+    command: string,
+    location: string,
+    enabled: bool,
+    index: int,
+}
+
+export struct AppItem {
+    name: string,
+    publisher: string,
+    version: string,
+    location: string,
+    kind: string,
+    index: int,
+    removable: bool,
+}
+
+export struct PlanRow {
+    id: string,
+    name: string,
+    active: bool,
+}
+
+export struct DriveCard {
+    letter: string,
+    label: string,
+    total: string,
+    free: string,
+    percent: float,
+    filesystem: string,
+    trim: string,
+    ssd: bool,
+}
+
+export struct CleanupItem {
+    id: string,
+    name: string,
+    description: string,
+    size: string,
+    path: string,
+    selected: bool,
+}
+
+export struct ProcessItem {
+    name: string,
+    pid: int,
+    cpu: string,
+    memory: string,
+}
+
+export struct BackupItem {
+    index: int,
+    label: string,
+    date: string,
+    records: int,
+    kind: string,
+}
+
+export struct GameItem {
+    name: string,
+    path: string,
+    source: string,
+}
+
+export struct AdapterItem {
+    name: string,
+    description: string,
+    status: string,
+    speed: string,
+    dns: string,
+    ipv4: string,
+}
+
+export struct DriverItem {
+    device: string,
+    class: string,
+    manufacturer: string,
+    version: string,
+    date: string,
+}
+
+export struct EventItem {
+    time: string,
+    source: string,
+    message: string,
+    level: string,
+}
+
+export struct MemoryModule {
+    slot: string,
+    size: string,
+    speed: string,
+    maker: string,
+}
+
+export global Bridge {
+    // ------------------------------------------------------------------ auth
+    in-out property <string> screen: "login";
+    in-out property <int> auth-mode: 0;
+    in-out property <string> email: "";
+    in-out property <string> password: "";
+    in-out property <string> confirm-password: "";
+    in-out property <string> reset-token: "";
+    in-out property <string> auth-error: "";
+    in-out property <string> auth-info: "";
+    in-out property <bool> auth-busy: false;
+    in-out property <string> account-email: "";
+    in-out property <string> account-id: "";
+    in-out property <string> session-expires: "";
+    in-out property <bool> auth-online: false;
+    in-out property <bool> auth-tls: false;
+    in-out property <string> account-message: "";
+    in-out property <string> current-password: "";
+    in-out property <string> new-password: "";
+
+    // ---------------------------------------------------------------- window
+    in-out property <bool> is-admin: false;
+    in-out property <bool> is-maximized: false;
+    in-out property <bool> sidebar-collapsed: false;
+    in-out property <int> page: 0;
+    in-out property <[NavEntry]> nav-items: [];
+
+    // --------------------------------------------------------------- library
+    in-out property <string> search: "";
+    in-out property <int> category-filter: -1;
+    in-out property <int> risk-filter: -1;
+    in-out property <int> status-filter: 0;
+    in-out property <int> sort-mode: 0;
+    in-out property <[TweakRow]> tweaks: [];
+    in-out property <[TweakRow]> category-tweaks: [];
+    in-out property <[TweakRow]> recommendations: [];
+    in-out property <int> total-tweaks: 0;
+    in-out property <int> registry-tweaks: 0;
+    in-out property <int> applied-tweaks: 0;
+    in-out property <int> selected-count: 0;
+    in-out property <int> shown-count: 0;
+    in-out property <int> scan-count: 0;
+    in-out property <bool> scanning: false;
+    in-out property <bool> detail-visible: false;
+    in-out property <string> detail-id: "";
+    in-out property <string> detail-name: "";
+    in-out property <string> detail-summary: "";
+    in-out property <string> detail-explanation: "";
+    in-out property <string> detail-benefit: "";
+    in-out property <string> detail-category: "";
+    in-out property <string> detail-risk: "";
+    in-out property <int> detail-risk-level: 0;
+    in-out property <string> detail-restart: "";
+    in-out property <string> detail-state: "";
+    in-out property <string> detail-target: "";
+    in-out property <string> detail-kind: "";
+    in-out property <bool> detail-applied: false;
+    in-out property <bool> detail-compatible: true;
+    in-out property <bool> detail-admin: false;
+    in-out property <bool> detail-favourite: false;
+
+    // ------------------------------------------------------------- dashboard
+    in-out property <[StatCard]> dash-stats: [];
+    in-out property <[StatCard]> hardware-stats: [];
+    in-out property <[ActivityItem]> activity: [];
+    in-out property <string> cpu-name: "";
+    in-out property <string> gpu-name: "";
+    in-out property <string> ram-text: "";
+    in-out property <string> board-name: "";
+    in-out property <string> windows-name: "";
+    in-out property <string> windows-build: "";
+    in-out property <string> storage-summary: "";
+    in-out property <string> power-plan: "";
+    in-out property <string> uptime-text: "";
+    in-out property <string> hostname: "";
+    in-out property <string> boot-state: "";
+    in-out property <string> cpu-usage-text: "0%";
+    in-out property <string> ram-usage-text: "0%";
+    in-out property <string> gpu-usage-text: "--";
+    in-out property <string> disk-usage-text: "0%";
+    in-out property <string> net-down-text: "0 KB/s";
+    in-out property <string> net-up-text: "0 KB/s";
+    in-out property <string> cpu-temp: "--";
+    in-out property <string> gpu-temp: "N/A";
+    in-out property <string> process-count: "0";
+    in-out property <string> secure-boot: "Unknown";
+    in-out property <string> virtualization: "Unknown";
+    in-out property <string> cpu-chart: "";
+    in-out property <string> cpu-area: "";
+    in-out property <string> ram-chart: "";
+    in-out property <string> ram-area: "";
+    in-out property <string> gpu-chart: "";
+    in-out property <string> gpu-area: "";
+    in-out property <string> disk-chart: "";
+    in-out property <string> disk-area: "";
+    in-out property <string> net-chart: "";
+    in-out property <string> net-area: "";
+
+    // ------------------------------------------------------------- subsystems
+    in-out property <[ServiceRow]> services: [];
+    in-out property <[TaskRow]> tasks: [];
+    in-out property <[StartupRow]> startup: [];
+    in-out property <[AppItem]> appx: [];
+    in-out property <[AppItem]> apps: [];
+    in-out property <[PlanRow]> plans: [];
+    in-out property <[DriveCard]> drives: [];
+    in-out property <[CleanupItem]> cleanup: [];
+    in-out property <[ProcessItem]> processes: [];
+    in-out property <[BackupItem]> backups: [];
+    in-out property <[GameItem]> games: [];
+    in-out property <[AdapterItem]> adapters: [];
+    in-out property <[DriverItem]> drivers: [];
+    in-out property <[EventItem]> events: [];
+    in-out property <[MemoryModule]> modules: [];
+
+    // ------------------------------------------------------------------ tools
+    in-out property <bool> services-loading: false;
+    in-out property <string> service-query: "";
+    in-out property <string> tool-status: "";
+    in-out property <string> tool-output: "";
+    in-out property <string> update-count: "--";
+    in-out property <string> reboot-state: "Checking";
+    in-out property <string> pagefile-text: "";
+    in-out property <string> tcp-text: "";
+    in-out property <string> proxy-text: "";
+    in-out property <string> ping-text: "";
+    in-out property <string> dns-input: "1.1.1.1";
+    in-out property <string> cleanup-total: "0 B";
+    in-out property <int> cleanup-selected: 0;
+    in-out property <string> backup-location: "";
+    in-out property <string> log-path: "";
+    in-out property <string> app-version: "1.0.0";
+    in-out property <string> build-info: "";
+    in-out property <string> gpu-driver: "";
+    in-out property <string> gpu-memory: "";
+    in-out property <string> hw-scheduling: "Unknown";
+    in-out property <bool> animations-enabled: true;
+    in-out property <bool> notifications-enabled: true;
+    in-out property <bool> start-with-windows: false;
+    in-out property <bool> favourite-filter: false;
+    in-out property <bool> busy: false;
+    in-out property <string> busy-text: "";
+    in-out property <float> busy-progress: 0;
+    in-out property <bool> toast-visible: false;
+    in-out property <string> toast-kind: "success";
+    in-out property <string> toast-title: "";
+    in-out property <string> toast-body: "";
+    in-out property <bool> modal-visible: false;
+    in-out property <string> modal-title: "";
+    in-out property <string> modal-body: "";
+    in-out property <string> modal-confirm-label: "Confirm";
+    in-out property <bool> modal-danger: false;
+    in-out property <string> modal-kind: "";
+    in-out property <string> modal-context: "";
+
+    // --------------------------------------------------------------- callbacks
+    callback login();
+    callback register();
+    callback forgot-request();
+    callback reset-password();
+    callback switch-auth(int);
+    callback toggle-password();
+    callback logout();
+    callback change-password();
+    callback delete-account();
+    callback open-diagnostics();
+    callback relaunch-elevated();
+
+    callback navigate(int);
+    callback toggle-sidebar();
+    callback minimize-window();
+    callback maximize-window();
+    callback close-window();
+    callback sync-window-state();
+
+    callback set-search(string);
+    callback set-category(int);
+    callback set-risk(int);
+    callback set-status(int);
+    callback set-sort(int);
+    callback toggle-favourite-filter();
+    callback toggle-select(string);
+    callback select-all();
+    callback deselect-all();
+    callback select-safe();
+    callback open-detail(string);
+    callback close-detail();
+    callback apply-selected();
+    callback revert-selected();
+    callback apply-one(string);
+    callback revert-one(string);
+    callback toggle-favourite(string);
+    callback confirm-modal();
+    callback cancel-modal();
+
+    callback refresh-dashboard();
+    callback scan-system();
+    callback quick-scan();
+    callback open-library();
+    callback create-backup();
+    callback save-restore-point();
+
+    callback refresh-services();
+    callback restart-explorer();
+    callback set-service-query(string);
+    callback set-service(string, string);
+    callback refresh-tasks();
+    callback toggle-task(string);
+    callback refresh-startup();
+    callback toggle-startup(int);
+    callback refresh-appx();
+    callback remove-appx(int);
+    callback refresh-apps();
+    callback uninstall-app(int);
+
+    callback refresh-plans();
+    callback activate-plan(string);
+    callback create-plan();
+    callback refresh-network();
+    callback set-dns(string);
+    callback flush-dns();
+    callback ping-host();
+    callback refresh-drivers();
+    callback refresh-events();
+    callback run-tool(int);
+    callback cleanup-refresh();
+    callback cleanup-select-all();
+    callback toggle-cleanup(string);
+    callback cleanup-run();
+    callback refresh-backups();
+    callback restore-backup(int);
+    callback delete-backup(int);
+    callback export-backup(int);
+    callback import-backup();
+    callback export-diagnostics();
+    callback refresh-games();
+    callback set-game-gpu(int, int);
+    callback open-graphics-settings();
+    callback toggle-setting(string, bool);
+    callback refresh-all();
+}

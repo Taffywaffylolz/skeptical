@@ -1,0 +1,153 @@
+import { Theme } from "theme.slint";
+import { Bridge } from "state.slint";
+import { Icon } from "components.slint";
+
+component WindowControl inherits Rectangle {
+    in property <int> kind: 0;
+    in property <bool> danger: false;
+    callback activated();
+    width: 44px;
+    height: 46px;
+    background: hover.has-hover ? (root.danger ? #E5484D33 : #FFFFFF10) : transparent;
+    animate background { duration: 110ms; }
+
+    Path {
+        x: (parent.width - 12px) / 2;
+        y: (parent.height - 12px) / 2;
+        width: 12px;
+        height: 12px;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        stroke: root.danger && hover.has-hover ? #FFFFFF : Theme.text-secondary;
+        stroke-width: 1.2px;
+        commands: root.kind == 0 ? "M2 6h8" : root.kind == 1 ? "M2.5 2.5h7v7h-7Z" : root.kind == 3 ? "M3.5 2.5h6v6h-6Z M2.5 5.5h6v4h-6Z" : "M2 2l8 8 M10 2l-8 8";
+    }
+    hover := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
+export component TitleBar inherits Rectangle {
+    in property <bool> compact: false;
+    height: Theme.titlebar;
+    background: #0A090F;
+    border-width: 0px;
+
+    // bottom hairline
+    Rectangle {
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: #FFFFFF0A;
+    }
+
+    // Slint's built-in move area starts a native window move only after the
+    // pointer passes a small threshold. A plain click or double-click still
+    // reaches the TouchArea below, so the controls and maximise gesture work.
+    WindowMoveArea {
+        TouchArea {
+            width: parent.width;
+            height: parent.height;
+            mouse-cursor: default;
+            double-clicked => { Bridge.maximize-window(); }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        spacing: 10px;
+
+        if !root.compact : Image {
+            source: @image-url("assets/logo.png");
+            width: 64px;
+            height: 42px;
+            image-fit: contain;
+            horizontal-alignment: left;
+        }
+        if !root.compact : Rectangle {
+            width: 1px;
+            height: 14px;
+            background: #FFFFFF14;
+        }
+        if !root.compact : Text {
+            text: "SYSTEM OPTIMISATION SUITE";
+            color: Theme.text-muted;
+            font-size: 8.5px;
+            font-weight: 600;
+            letter-spacing: 1.1px;
+            vertical-alignment: center;
+        }
+
+        Rectangle { horizontal-stretch: 1; background: transparent; }
+
+        // status pills
+        if !root.compact : Rectangle {
+            height: 22px;
+            border-radius: 11px;
+            width: admin-label.width + 26px;
+            background: Bridge.is-admin ? #45D69A12 : #F2B85C12;
+            border-width: 1px;
+            border-color: Bridge.is-admin ? #45D69A33 : #F2B85C33;
+            Rectangle {
+                x: 8px; y: 8px;
+                width: 6px; height: 6px; border-radius: 3px;
+                background: Bridge.is-admin ? Theme.success : Theme.warning;
+            }
+            admin-label := Text {
+                x: 19px;
+                y: 0;
+                height: parent.height;
+                text: Bridge.is-admin ? "ELEVATED" : "STANDARD";
+                color: Bridge.is-admin ? Theme.success : Theme.warning;
+                font-size: 8.5px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+                vertical-alignment: center;
+            }
+            if !Bridge.is-admin : TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Bridge.relaunch-elevated(); }
+            }
+        }
+        if !root.compact : Rectangle {
+            height: 22px;
+            border-radius: 11px;
+            width: online-label.width + 26px;
+            background: Bridge.auth-online ? #45D69A10 : #F2B85C10;
+            Rectangle {
+                x: 8px; y: 8px;
+                width: 6px; height: 6px; border-radius: 3px;
+                background: Bridge.auth-online ? Theme.success : Theme.warning;
+            }
+            online-label := Text {
+                x: 19px;
+                y: 0;
+                height: parent.height;
+                text: Bridge.auth-online ? "CONNECTED" : "OFFLINE";
+                color: Bridge.auth-online ? Theme.text-secondary : Theme.warning;
+                font-size: 8.5px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle { width: 4px; background: transparent; }
+
+        WindowControl {
+            kind: 0;
+            activated => { Bridge.minimize-window(); }
+        }
+        WindowControl {
+            kind: Bridge.is-maximized ? 3 : 1;
+            activated => { Bridge.maximize-window(); }
+        }
+        WindowControl {
+            kind: 2;
+            danger: true;
+            activated => { Bridge.close-window(); }
+        }
+    }
+}

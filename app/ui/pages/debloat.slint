@@ -1,0 +1,155 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+
+component AppRow inherits Rectangle {
+    in property <string> name: "";
+    in property <string> publisher: "";
+    in property <string> version: "";
+    in property <string> location: "";
+    in property <string> kind: "";
+    in property <bool> removable: true;
+    in property <string> action: "Remove";
+    callback activate();
+    height: 54px;
+    background: hover.has-hover ? #15111D : transparent;
+    border-radius: 8px;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 10px;
+        Rectangle {
+            width: 26px; height: 26px; border-radius: 8px;
+            y: (parent.height - self.height) / 2;
+            background: root.kind == "Packaged" ? #9333EA18 : #45D69A14;
+            Icon {
+                x: 6px; y: 6px;
+                kind: root.kind == "Packaged" ? 2 : 17;
+                size: 14px;
+                tint: root.kind == "Packaged" ? Theme.purple-accent : Theme.success;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text; font-size: 11px; font-weight: 600; overflow: elide; }
+            Text { text: root.publisher + "  ·  " + root.version; color: Theme.text-muted; font-size: 9px; overflow: elide; }
+        }
+        Text { text: root.location; color: Theme.text-muted; font-size: 8.5px; width: 150px; overflow: elide; vertical-alignment: center; }
+        SkPill { text: root.kind; tint: Theme.text-muted; }
+        SkButton {
+            text: root.action;
+            kind: 3;
+            height: 28px;
+            enabled: root.removable;
+            clicked => { root.activate(); }
+        }
+    }
+    hover := TouchArea { }
+}
+
+export component DebloatPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 13px;
+
+        PageHeader {
+            title: "Debloat";
+            subtitle: "Only applications that Windows or their vendor can actually remove. Nothing silently uninstalls.";
+            icon: 11;
+        }
+
+        SkCard {
+            height: 52px;
+            HorizontalLayout {
+                padding-left: 15px;
+                padding-right: 15px;
+                spacing: 10px;
+                alignment: center;
+                Icon { kind: 10; size: 15px; tint: Theme.warning; }
+                Text {
+                    text: "Removing a packaged app affects the current Windows account. Desktop uninstallers are opened visibly and may need your input. Windows system components stay protected.";
+                    color: Theme.text-secondary;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #0F0D15;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: #FFFFFF08;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 40px;
+                        spacing: 8px;
+                        Icon { kind: 2; size: 16px; tint: Theme.purple-accent; }
+                        Text { text: "Packaged applications"; color: Theme.text; font-size: 13px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: Bridge.appx.length + " DISCOVERED"; tint: Theme.text-muted; }
+                        SkButton { text: "Refresh"; kind: 2; height: 30px; icon: 34; clicked => { Bridge.refresh-appx(); } }
+                    }
+                    ListView {
+                        for app in Bridge.appx : AppRow {
+                            name: app.name;
+                            publisher: app.publisher;
+                            version: app.version;
+                            location: app.location;
+                            kind: "Packaged";
+                            removable: app.removable;
+                            action: "Remove";
+                            activate => { Bridge.remove-appx(app.index); }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #0F0D15;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: #FFFFFF08;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 40px;
+                        spacing: 8px;
+                        Icon { kind: 17; size: 16px; tint: Theme.success; }
+                        Text { text: "Desktop applications"; color: Theme.text; font-size: 13px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: Bridge.apps.length + " DISCOVERED"; tint: Theme.text-muted; }
+                        SkButton { text: "Refresh"; kind: 2; height: 30px; icon: 34; clicked => { Bridge.refresh-apps(); } }
+                    }
+                    ListView {
+                        for app in Bridge.apps : AppRow {
+                            name: app.name;
+                            publisher: app.publisher;
+                            version: app.version;
+                            location: app.location;
+                            kind: "Desktop";
+                            removable: app.removable;
+                            action: "Uninstall";
+                            activate => { Bridge.uninstall-app(app.index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,130 @@
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill } from "../components.slint";
+import { TweakList, LoadingBlock } from "../widgets.slint";
+
+export component QuickPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 14px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Quick Optimisation";
+                subtitle: "A conservative, system-specific set of recommendations. Nothing is applied without your confirmation.";
+                icon: 1;
+            }
+            SkButton {
+                text: Bridge.scanning ? "Scanning…" : "Rescan";
+                icon: 34;
+                kind: 1;
+                loading: Bridge.scanning;
+                clicked => { Bridge.quick-scan(); }
+            }
+        }
+
+        SkCard {
+            height: 104px;
+            background: @linear-gradient(120deg, #1A1029 0%, #120F1B 60%, #0F0D16 100%);
+            border-color: #A855F72E;
+            HorizontalLayout {
+                padding: 16px;
+                spacing: 20px;
+                Rectangle {
+                    width: 64px;
+                    vertical-stretch: 1;
+                    border-radius: 14px;
+                    background: #9333EA18;
+                    Text {
+                        text: Bridge.scan-count;
+                        color: Theme.purple-accent;
+                        font-size: 27px;
+                        font-weight: 750;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: Bridge.scan-count == 1 ? "recommendation is ready" : "recommendations are ready";
+                        color: Theme.text;
+                        font-size: 15px;
+                        font-weight: 650;
+                    }
+                    Text {
+                        text: "These are shipped tweaks that this Windows build supports and that are not yet active. Applying is reversible; the original value is always captured first.";
+                        color: Theme.text-secondary;
+                        font-size: 10.5px;
+                        wrap: word-wrap;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    SkButton {
+                        text: "Select safe";
+                        kind: 1;
+                        icon: 27;
+                        clicked => { Bridge.select-safe(); }
+                    }
+                    SkButton {
+                        text: "Review library";
+                        kind: 2;
+                        icon: 29;
+                        clicked => { Bridge.open-library(); }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 40px;
+            spacing: 8px;
+            Text {
+                text: Bridge.selected-count + " selected  ·  " + Bridge.shown-count + " shown";
+                color: Theme.text-secondary;
+                font-size: 10.5px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if Bridge.scanning : LoadingBlock { active: true; text: "Checking current state"; width: 150px; }
+            SkButton { text: "Deselect"; kind: 2; height: 34px; clicked => { Bridge.deselect-all(); } }
+            SkButton {
+                text: "Restore selected";
+                kind: 1;
+                height: 34px;
+                icon: 18;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.revert-selected(); }
+            }
+            SkButton {
+                text: "Apply selected";
+                height: 34px;
+                icon: 27;
+                enabled: Bridge.selected-count > 0;
+                clicked => { Bridge.apply-selected(); }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            TweakList {
+                rows: Bridge.recommendations;
+                empty-title: "Everything recommended is already active";
+                empty-body: "Scan again after changing Windows settings, or browse the full library for more.";
+            }
+        }
+    }
+}

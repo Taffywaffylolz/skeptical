@@ -1,0 +1,244 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, SkInput, SkToggle, Icon, SkPill } from "../components.slint";
+import { KeyValue } from "../widgets.slint";
+
+component Section inherits Rectangle {
+    in property <string> title: "";
+    in property <string> body: "";
+    in property <int> icon: 0;
+    height: 52px;
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle {
+            width: 30px; height: 30px; border-radius: 9px;
+            y: (parent.height - self.height) / 2;
+            background: #9333EA14;
+            Icon { x: 7px; y: 7px; kind: root.icon; size: 15px; tint: Theme.purple-accent; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.title; color: Theme.text; font-size: 12.5px; font-weight: 650; }
+            Text { text: root.body; color: Theme.text-muted; font-size: 9.5px; }
+        }
+    }
+}
+
+component SettingToggle inherits Rectangle {
+    in property <string> title: "";
+    in property <string> body: "";
+    in property <bool> checked: false;
+    callback toggled(bool);
+    height: 52px;
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.title; color: Theme.text; font-size: 10.5px; font-weight: 600; }
+            Text { text: root.body; color: Theme.text-muted; font-size: 9px; wrap: word-wrap; }
+        }
+        SkToggle {
+            checked: root.checked;
+            toggled(value) => { root.toggled(value); }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    background: transparent;
+
+    ScrollView {
+        content-width: self.width;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 20px;
+            spacing: 13px;
+            width: parent.width;
+
+            PageHeader {
+                title: "Settings";
+                subtitle: "Your account, local preferences, diagnostics and application information.";
+                icon: 20;
+            }
+
+            // Appearance
+            SkCard {
+                height: 384px;
+                VerticalLayout {
+                    padding: 17px;
+                    spacing: 8px;
+                    Section { title: "Appearance"; body: "Obsidian Violet is the built-in Skeptical design language."; icon: 0; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Rectangle { width: 26px; height: 26px; border-radius: 8px; background: #08080C; border-width: 1px; border-color: #FFFFFF12; }
+                        Rectangle { width: 26px; height: 26px; border-radius: 8px; background: #121019; border-width: 1px; border-color: #FFFFFF12; }
+                        Rectangle { width: 26px; height: 26px; border-radius: 8px; background: #9333EA; }
+                        Rectangle { width: 26px; height: 26px; border-radius: 8px; background: #A855F7; }
+                        Rectangle { width: 26px; height: 26px; border-radius: 8px; background: #C084FC; }
+                        Text { text: "Purple is an accent, never a background wash. All surfaces, charts and states use one palette."; color: Theme.text-muted; font-size: 9px; vertical-alignment: center; horizontal-stretch: 1; }
+                        SkPill { text: "VIOLET"; tint: Theme.purple-accent; }
+                    }
+                    Rectangle { height: 1px; background: #FFFFFF08; }
+                    SettingToggle {
+                        title: "Interface animations";
+                        body: "Sidebar, toggles, navigation and chart transitions.";
+                        checked: Bridge.animations-enabled;
+                        toggled(value) => { Bridge.toggle-setting("animations", value); }
+                    }
+                    SettingToggle {
+                        title: "In-app notifications";
+                        body: "Show operation results and warnings as toasts.";
+                        checked: Bridge.notifications-enabled;
+                        toggled(value) => { Bridge.toggle-setting("notifications", value); }
+                    }
+                    SettingToggle {
+                        title: "Start with Windows";
+                        body: "Adds one per-user Run entry. No service or driver is installed.";
+                        checked: Bridge.start-with-windows;
+                        toggled(value) => { Bridge.toggle-setting("start-with-windows", value); }
+                    }
+                    HorizontalLayout {
+                        height: 34px;
+                        spacing: 8px;
+                        Text {
+                            text: Bridge.is-admin ? "Skeptical is running with administrator rights." : "Services, system features and repair tools need administrator rights.";
+                            color: Theme.text-muted;
+                            font-size: 9.5px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        if !Bridge.is-admin : SkButton {
+                            text: "Restart as administrator";
+                            kind: 1;
+                            height: 30px;
+                            icon: 10;
+                            clicked => { Bridge.relaunch-elevated(); }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 13px;
+
+                SkCard {
+                    horizontal-stretch: 1.2;
+                    height: 398px;
+                    VerticalLayout {
+                        padding: 17px;
+                        spacing: 7px;
+                        Section { title: "Account"; body: "Sessions are opaque, server-side and stored with Windows DPAPI."; icon: 22; }
+                        HorizontalLayout {
+                            height: 42px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Rectangle { width: 28px; height: 28px; border-radius: 9px; y: (parent.height - self.height) / 2; background: @linear-gradient(135deg, #9333EA, #6D28D9); Text { text: "◈"; color: #FFFFFF; horizontal-alignment: center; vertical-alignment: center; font-size: 12px; } }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                horizontal-stretch: 1;
+                                Text { text: Bridge.account-email; color: Theme.text; font-size: 10.5px; font-weight: 600; }
+                                Text { text: "ID " + Bridge.account-id; color: Theme.text-muted; font-size: 8px; overflow: elide; }
+                            }
+                            SkPill { text: Bridge.auth-online ? "SIGNED IN" : "OFFLINE"; tint: Bridge.auth-online ? Theme.success : Theme.warning; }
+                        }
+                        KeyValue { label: "Session expires"; value: Bridge.session-expires; }
+                        Rectangle { height: 1px; background: #FFFFFF08; }
+                        Text { text: "Change password"; color: Theme.text; font-size: 10.5px; font-weight: 650; }
+                        SkInput {
+                            label: "CURRENT PASSWORD";
+                            placeholder: "Your current password";
+                            is-password: true;
+                            text <=> Bridge.current-password;
+                        }
+                        SkInput {
+                            label: "NEW PASSWORD";
+                            placeholder: "At least 10 characters, letters and numbers";
+                            is-password: true;
+                            text <=> Bridge.new-password;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            SkButton { text: "Update password"; height: 32px; clicked => { Bridge.change-password(); } }
+                            SkButton { text: "Log out"; kind: 1; height: 32px; clicked => { Bridge.logout(); } }
+                            SkButton { text: "Delete account"; kind: 3; height: 32px; clicked => { Bridge.delete-account(); } }
+                        }
+                        if Bridge.account-message != "" : Text {
+                            text: Bridge.account-message;
+                            color: Theme.text-secondary;
+                            font-size: 9px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 13px;
+
+                    SkCard {
+                        height: 196px;
+                        VerticalLayout {
+                            padding: 17px;
+                            spacing: 7px;
+                            Section { title: "Backups"; body: "Files are written before any change is applied."; icon: 18; }
+                            Text { text: Bridge.backup-location; color: Theme.text-muted; font-size: 8.5px; wrap: word-wrap; }
+                            KeyValue { label: "Automatic pre-change backup"; value: "Always on"; }
+                            KeyValue { label: "Retention"; value: "All backups kept"; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                SkButton { text: "Create backup"; height: 30px; icon: 18; clicked => { Bridge.create-backup(); } }
+                                SkButton { text: "Open backups"; kind: 1; height: 30px; clicked => { Bridge.navigate(18); } }
+                            }
+                        }
+                    }
+                    SkCard {
+                        height: 189px;
+                        VerticalLayout {
+                            padding: 17px;
+                            spacing: 7px;
+                            Section { title: "Diagnostics"; body: "Logs and a plain-text system summary."; icon: 15; }
+                            Text { text: Bridge.log-path; color: Theme.text-muted; font-size: 8.5px; wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                SkButton { text: "Open log folder"; kind: 1; height: 30px; icon: 31; clicked => { Bridge.open-diagnostics(); } }
+                                SkButton { text: "Export diagnostics"; height: 30px; icon: 34; clicked => { Bridge.export-diagnostics(); } }
+                            }
+                            Rectangle { height: 1px; background: #FFFFFF08; }
+                            Text { text: "Passwords are hashed with Argon2id on the server and never returned to this PC."; color: Theme.text-muted; font-size: 8.5px; wrap: word-wrap; }
+                        }
+                    }
+                }
+            }
+
+            SkCard {
+                height: 158px;
+                VerticalLayout {
+                    padding: 17px;
+                    spacing: 7px;
+                    Section { title: "About Skeptical"; body: "Premium Windows optimisation with verifiable changes."; icon: 32; }
+                    HorizontalLayout {
+                        spacing: 20px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            KeyValue { label: "Version"; value: Bridge.app-version; }
+                            KeyValue { label: "Build"; value: Bridge.build-info; }
+                            KeyValue { label: "Interface"; value: "Slint · native Rust"; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            KeyValue { label: "Engine"; value: "Detect · back up · apply · verify"; }
+                            KeyValue { label: "Administrator"; value: Bridge.is-admin ? "Yes" : "No"; }
+                            KeyValue { label: "Credits"; value: "Skeptical Labs · Rust, Slint, windows-rs"; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

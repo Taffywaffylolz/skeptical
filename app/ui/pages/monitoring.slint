@@ -1,0 +1,155 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, SkCard, Icon, SkPill, GraphCard, SkProgress } from "../components.slint";
+import { MiniStat } from "../widgets.slint";
+
+export component MonitoringPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "System Monitoring";
+                subtitle: "Live counters sampled once per second in a background thread. The interface never waits for a reading.";
+                icon: 19;
+            }
+            SkPill { text: Bridge.uptime-text + " UPTIME"; tint: Theme.purple-accent; icon: 34; }
+            SkButton { text: "System tools"; kind: 2; icon: 15; clicked => { Bridge.navigate(15); } }
+        }
+
+        SkCard {
+            height: 76px;
+            HorizontalLayout {
+                padding: 14px;
+                spacing: 14px;
+                MiniStat { label: "CPU"; value: Bridge.cpu-usage-text; tint: Theme.purple-accent; horizontal-stretch: 1; }
+                MiniStat { label: "MEMORY"; value: Bridge.ram-usage-text; tint: Theme.success; horizontal-stretch: 1; }
+                MiniStat { label: "GPU"; value: Bridge.gpu-usage-text; tint: #C084FC; horizontal-stretch: 1; }
+                MiniStat { label: "DISK I/O"; value: Bridge.disk-usage-text; tint: Theme.warning; horizontal-stretch: 1; }
+                MiniStat { label: "NETWORK DOWN"; value: Bridge.net-down-text; tint: Theme.text; horizontal-stretch: 1; }
+                MiniStat { label: "TEMPERATURE"; value: Bridge.cpu-temp; tint: Theme.danger; horizontal-stretch: 1; }
+                MiniStat { label: "PROCESSES"; value: Bridge.process-count; tint: Theme.text; horizontal-stretch: 1; }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            GraphCard {
+                horizontal-stretch: 1;
+                height: 142px;
+                title: "CPU UTILISATION";
+                value: Bridge.cpu-usage-text;
+                accent: Theme.purple-secondary;
+                line: Bridge.cpu-chart;
+                area: Bridge.cpu-area;
+                footer: "1 s sample · temperature " + Bridge.cpu-temp;
+            }
+            GraphCard {
+                horizontal-stretch: 1;
+                height: 142px;
+                title: "MEMORY";
+                value: Bridge.ram-usage-text;
+                accent: #45D69A;
+                line: Bridge.ram-chart;
+                area: Bridge.ram-area;
+                footer: Bridge.ram-text;
+            }
+            GraphCard {
+                horizontal-stretch: 1;
+                height: 142px;
+                title: "GPU";
+                value: Bridge.gpu-usage-text;
+                accent: #C084FC;
+                line: Bridge.gpu-chart;
+                area: Bridge.gpu-area;
+                footer: Bridge.gpu-name;
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            GraphCard {
+                horizontal-stretch: 1;
+                height: 142px;
+                title: "DISK THROUGHPUT";
+                value: Bridge.disk-usage-text;
+                accent: #F2B85C;
+                line: Bridge.disk-chart;
+                area: Bridge.disk-area;
+                footer: "Read + write · " + Bridge.storage-summary;
+            }
+            GraphCard {
+                horizontal-stretch: 1.4;
+                height: 142px;
+                title: "NETWORK DOWNLOAD";
+                value: Bridge.net-down-text;
+                accent: #45D69A;
+                line: Bridge.net-chart;
+                area: Bridge.net-area;
+                footer: "Upload " + Bridge.net-up-text + " · sampled live";
+            }
+            SkCard {
+                width: 250px;
+                height: 142px;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 3px;
+                    Text { text: "Sensors"; color: Theme.text; font-size: 12px; font-weight: 650; }
+                    Text { text: "GPU temperature"; color: Theme.text-muted; font-size: 9.5px; }
+                    Text { text: Bridge.gpu-temp; color: Theme.text; font-size: 13px; font-weight: 650; }
+                    Text { text: "CPU temperature"; color: Theme.text-muted; font-size: 9.5px; }
+                    Text { text: Bridge.cpu-temp; color: Theme.text; font-size: 13px; font-weight: 650; }
+                    Text { text: "Sensors depend on firmware and driver support."; color: Theme.text-muted; font-size: 8px; wrap: word-wrap; }
+                }
+            }
+        }
+
+        SkCard {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 8px;
+                    Text { text: "Active processes"; color: Theme.text; font-size: 12.5px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                    SkPill { text: Bridge.process-count + " RUNNING"; tint: Theme.text-muted; }
+                    Text { text: "Top 40 by CPU"; color: Theme.text-muted; font-size: 9px; vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    height: 22px;
+                    padding-left: 10px;
+                    padding-right: 14px;
+                    spacing: 10px;
+                    Text { text: "PROCESS"; color: Theme.text-muted; font-size: 8px; font-weight: 700; letter-spacing: 0.8px; horizontal-stretch: 1; }
+                    Text { text: "PID"; color: Theme.text-muted; font-size: 8px; font-weight: 700; width: 60px; }
+                    Text { text: "CPU"; color: Theme.text-muted; font-size: 8px; font-weight: 700; width: 70px; }
+                    Text { text: "MEMORY"; color: Theme.text-muted; font-size: 8px; font-weight: 700; width: 90px; }
+                }
+                ListView {
+                    for process in Bridge.processes : Rectangle {
+                        height: 34px;
+                        background: hover.has-hover ? #131019 : transparent;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 14px;
+                            spacing: 10px;
+                            Rectangle { width: 18px; height: 18px; border-radius: 6px; y: (parent.height - self.height) / 2; background: #9333EA12; Icon { x: 3px; y: 3px; kind: 12; size: 12px; tint: Theme.text-muted; } }
+                            Text { text: process.name; color: Theme.text; font-size: 10px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            Text { text: "" + process.pid; color: Theme.text-muted; font-size: 9px; width: 60px; vertical-alignment: center; }
+                            Text { text: process.cpu; color: Theme.purple-accent; font-size: 9px; width: 70px; vertical-alignment: center; }
+                            Text { text: process.memory; color: Theme.text-secondary; font-size: 9px; width: 90px; vertical-alignment: center; }
+                        }
+                        hover := TouchArea { }
+                    }
+                }
+            }
+        }
+    }
+}

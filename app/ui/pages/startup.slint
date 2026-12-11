@@ -1,0 +1,152 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Bridge } from "../state.slint";
+import { PageHeader, SkButton, Icon, SkPill, SkToggle } from "../components.slint";
+
+component StartupLine inherits Rectangle {
+    in property <string> name: "";
+    in property <string> command: "";
+    in property <string> location: "";
+    in property <bool> enabled: true;
+    in property <int> index: 0;
+    height: 54px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Rectangle {
+            width: 26px; height: 26px; border-radius: 8px;
+            y: (parent.height - self.height) / 2;
+            background: #9333EA14;
+            Icon { x: 6px; y: 6px; kind: 1; size: 14px; tint: Theme.purple-accent; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text; font-size: 11px; font-weight: 600; overflow: elide; }
+            Text { text: root.command; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        Text { text: root.location; color: Theme.text-muted; font-size: 8.5px; width: 170px; overflow: elide; vertical-alignment: center; }
+        SkToggle {
+            checked: root.enabled;
+            toggled => { Bridge.toggle-startup(root.index); }
+        }
+    }
+    hover := TouchArea { }
+}
+
+component TaskLine inherits Rectangle {
+    in property <string> path: "";
+    in property <string> name: "";
+    in property <string> folder: "";
+    in property <bool> enabled: true;
+    in property <string> state: "";
+    height: 46px;
+    background: hover.has-hover ? #131019 : transparent;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Rectangle {
+            width: 22px; height: 22px; border-radius: 7px;
+            y: (parent.height - self.height) / 2;
+            background: #FFFFFF08;
+            Icon { x: 5px; y: 5px; kind: 13; size: 12px; tint: root.enabled ? Theme.text-secondary : Theme.text-muted; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: root.enabled ? Theme.text : Theme.text-muted; font-size: 10.5px; font-weight: 550; overflow: elide; }
+            Text { text: root.folder; color: Theme.text-muted; font-size: 8.5px; overflow: elide; }
+        }
+        Text { text: root.state; color: root.enabled ? Theme.success : Theme.text-muted; font-size: 8.5px; font-weight: 650; vertical-alignment: center; }
+        SkToggle {
+            checked: root.enabled;
+            toggled => { Bridge.toggle-task(root.path); }
+        }
+    }
+    hover := TouchArea { }
+}
+
+export component StartupPage inherits Rectangle {
+    background: transparent;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: "Startup Manager";
+                subtitle: "Startup programs and scheduled tasks discovered natively. Disabling keeps the definition intact.";
+                icon: 13;
+            }
+            SkButton { text: "Refresh"; kind: 1; icon: 34; clicked => { Bridge.refresh-startup(); Bridge.refresh-tasks(); } }
+        }
+
+        Rectangle {
+            height: parent.height * 0.44;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 8px;
+                    Icon { kind: 1; size: 15px; tint: Theme.purple-accent; }
+                    Text { text: "Startup programs"; color: Theme.text; font-size: 12.5px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                    SkPill { text: Bridge.startup.length + " ENTRIES"; tint: Theme.text-muted; }
+                }
+                ListView {
+                    for entry in Bridge.startup : StartupLine {
+                        name: entry.name;
+                        command: entry.command;
+                        location: entry.location;
+                        enabled: entry.enabled;
+                        index: entry.index;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #0F0D15;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: #FFFFFF08;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 8px;
+                    Icon { kind: 13; size: 15px; tint: Theme.warning; }
+                    Text { text: "Scheduled tasks"; color: Theme.text; font-size: 12.5px; font-weight: 650; vertical-alignment: center; horizontal-stretch: 1; }
+                    SkPill { text: Bridge.tasks.length + " TASKS"; tint: Theme.text-muted; }
+                    Text { text: "Disabling updates or maintenance tasks can postpone important work."; color: Theme.text-muted; font-size: 9px; vertical-alignment: center; }
+                }
+                ListView {
+                    for task in Bridge.tasks : TaskLine {
+                        path: task.path;
+                        name: task.name;
+                        folder: task.folder;
+                        enabled: task.enabled;
+                        state: task.state;
+                    }
+                }
+            }
+        }
+    }
+}
